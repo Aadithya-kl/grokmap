@@ -296,12 +296,12 @@
     "test:smoke": "npm run compile && node out/test/smoke/run.js"
   },
   "devDependencies": {
-    "@types/node": "^20.11.0",
-    "@types/vscode": "~1.90.0",
+    "@types/node": "^26.6.11",
+    "@types/vscode": "~1.146.0",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
-    "eslint": "^9.39.5",
-    "typescript": "~5.9.0",
+    "eslint": "^10.16.0",
+    "typescript": "~7.0.2",
     "typescript-eslint": "^8.74.0"
   },
   "capabilities": {
