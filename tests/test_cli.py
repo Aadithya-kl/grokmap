@@ -172,3 +172,19 @@ def test_who_json(mixed_repo, capsys):
     assert isinstance(data["debt_pct"], float)
     assert data["people"] == [{"person": "dev@example.com", "lines": 7, "pct": 58.3}]
     assert isinstance(data["owners"], list)
+def test_no_color_env_and_flag_omit_ansi(mixed_repo, capsys, monkeypatch):
+    import grokmap.cli as cli
+
+    root = str(mixed_repo.root)
+    monkeypatch.setattr(cli.sys.stdout, "isatty", lambda: True)
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    code, out, _ = run(capsys, "-C", root, "status")
+    assert code == 0 and "\x1b[" in out
+    monkeypatch.setenv("NO_COLOR", "1")
+    code, out, _ = run(capsys, "-C", root, "status")
+    assert code == 0 and "\x1b[" not in out and "Comprehension debt" in out
+    monkeypatch.delenv("NO_COLOR")
+    code, out, _ = run(capsys, "--no-color", "-C", root, "status")
+    assert code == 0 and "\x1b[" not in out and "Comprehension debt" in out
+    code, out, _ = run(capsys, "--no-color", "-C", root, "status", "--json")
+    assert code == 0 and json.loads(out)["total"]["ai"] == 12

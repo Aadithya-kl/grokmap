@@ -5,6 +5,7 @@
 ### Added
 
 - `--json` flag for `grokmap check` and `grokmap who`, emitting structured JSON with `schema_version` while preserving `check` exit codes.
+- **CLI:** `grokmap --no-color` and the `NO_COLOR` environment variable disable ANSI color codes in terminal output (JSON output is unchanged).
 
 ## [0.8.3] - 2026-12-05
 
