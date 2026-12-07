@@ -114,3 +114,22 @@ def test_pick_base_for_a_new_branch_falls_back_to_main(mixed_repo):
     mixed_repo.write("src/new.py", "x = 1\n")
     mixed_repo.commit("feat")
     assert hook.pick_base(mixed_repo.root, "origin", hook.ZERO) == "main"
+
+
+def test_install_trailer_respects_foreign_hooks_and_uninstalls(repo):
+    from grokmap import hook
+
+    repo.write("a.py", "x = 1\n")
+    repo.commit("init")
+    p = repo.root / ".git" / "hooks" / "prepare-commit-msg"
+    p.write_text("#!/bin/sh\necho custom\n")
+
+    ok, msg = hook.install_trailer(repo.root)
+    assert not ok and "not written by grokmap" in msg
+    assert p.read_text() == "#!/bin/sh\necho custom\n"
+
+    ok, _ = hook.install_trailer(repo.root, force=True)
+    assert ok and hook.TRAILER_MARKER in p.read_text()
+
+    ok, _ = hook.uninstall_trailer(repo.root)
+    assert ok and not p.exists()
