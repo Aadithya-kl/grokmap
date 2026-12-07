@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **CLI:** `grokmap --no-color` and the `NO_COLOR` environment variable disable ANSI color codes in terminal output (JSON output is unchanged).
+
 ## [0.8.3] - 2026-12-05
 
 ### Changed
