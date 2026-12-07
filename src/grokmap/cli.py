@@ -25,8 +25,11 @@ from grokmap.score import evaluate
 ROW = "{:<52} {:>7} {:>7} {:>10} {:>7}"
 
 
+_NO_COLOR = False
+
+
 def _use_color() -> bool:
-    return sys.stdout.isatty()
+    return not _NO_COLOR and not os.environ.get("NO_COLOR") and sys.stdout.isatty()
 
 
 def _c(text: str, code: str) -> str:
@@ -709,6 +712,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Measure comprehension debt: AI-written code that nobody on the team has shown they understand.",
     )
     p.add_argument("--version", action="version", version=f"grokmap {__version__}")
+    p.add_argument("--no-color", action="store_true", help="disable ANSI color codes (same as setting NO_COLOR)")
     p.add_argument(
         "-C",
         "--repo",
@@ -892,7 +896,9 @@ def _interrupt(signum, frame):
 
 
 def main(argv: list[str] | None = None) -> int:
+    global _NO_COLOR
     args = build_parser().parse_args(argv)
+    _NO_COLOR = args.no_color
     from grokmap import config as config_mod
     from grokmap import ledger as ledger_mod
 
