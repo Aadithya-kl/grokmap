@@ -195,6 +195,7 @@
             "ta",
             "vi"
             "tr"
+            "pl"
           ],
           "enumItemLabels": [
             "Auto",
@@ -212,6 +213,7 @@
             "தமிழ்",
             "Tiếng Việt"
             "Türkçe"
+            "Polski"
           ],
           "description": "%config.language%"
         }

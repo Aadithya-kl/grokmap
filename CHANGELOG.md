@@ -8,6 +8,7 @@
 - **CLI:** `grokmap --no-color` and the `NO_COLOR` environment variable disable ANSI color codes in terminal output (JSON output is unchanged).
 - **VS Code extension:** Vietnamese (`vi`) translation.
 - **VS Code extension:** Turkish (`tr`) translation.
+- **VS Code extension:** Polish (`pl`) translation.
 
 ## [0.8.3] - 2026-12-05
 
