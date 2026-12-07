@@ -9,6 +9,7 @@
 - **VS Code extension:** Vietnamese (`vi`) translation.
 - **VS Code extension:** Turkish (`tr`) translation.
 - **VS Code extension:** Polish (`pl`) translation.
+- **VS Code extension:** Dutch (`nl`) translation.
 
 ## [0.8.3] - 2026-12-05
 
