@@ -10,6 +10,7 @@
 - **VS Code extension:** Turkish (`tr`) translation.
 - **VS Code extension:** Polish (`pl`) translation.
 - **VS Code extension:** Dutch (`nl`) translation.
+- **VS Code extension:** Italian (`it`) translation.
 
 ## [0.8.3] - 2026-12-05
 

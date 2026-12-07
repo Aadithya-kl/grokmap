@@ -32,7 +32,8 @@ test("language follows VS Code unless the setting picks one", () => {
   assert.equal(resolveLanguage("auto", "zh-hk"), "zh-tw");
   assert.equal(resolveLanguage("auto", "zh"), "zh-cn");
   assert.equal(resolveLanguage("auto", "es-419"), "es");
-  assert.equal(resolveLanguage("auto", "it"), "en");
+  assert.equal(resolveLanguage("auto", "it"), "it");
+  assert.equal(resolveLanguage("auto", "sv"), "en");
   assert.equal(resolveLanguage("de", "ja"), "de");
 });
 

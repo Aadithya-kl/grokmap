@@ -193,10 +193,11 @@
             "ru",
             "hi",
             "ta",
-            "vi"
-            "tr"
-            "pl"
-            "nl"
+            "vi",
+            "tr",
+            "pl",
+            "nl",
+            "it"
           ],
           "enumItemLabels": [
             "Auto",
@@ -212,10 +213,11 @@
             "Русский",
             "हिन्दी",
             "தமிழ்",
-            "Tiếng Việt"
-            "Türkçe"
-            "Polski"
-            "Nederlands"
+            "Tiếng Việt",
+            "Türkçe",
+            "Polski",
+            "Nederlands",
+            "Italiano"
           ],
           "description": "%config.language%"
         }
