@@ -25,6 +25,7 @@ export const LANGUAGES: { id: string; name: string; english: string }[] = [
   { id: "hi", name: "हिन्दी", english: "Hindi" },
   { id: "ta", name: "தமிழ்", english: "Tamil" },
   { id: "vi", name: "Tiếng Việt", english: "Vietnamese" },
+  { id: "tr", name: "Türkçe", english: "Turkish" },
 ];
 
 /** Pick a supported language for a setting value ("auto" or an id) and VS Code's display language. */
