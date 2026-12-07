@@ -172,6 +172,8 @@ def test_who_json(mixed_repo, capsys):
     assert isinstance(data["debt_pct"], float)
     assert data["people"] == [{"person": "dev@example.com", "lines": 7, "pct": 58.3}]
     assert isinstance(data["owners"], list)
+
+
 def test_no_color_env_and_flag_omit_ansi(mixed_repo, capsys, monkeypatch):
     import grokmap.cli as cli
 
