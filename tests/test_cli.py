@@ -109,6 +109,23 @@ def test_init(repo, capsys):
     assert (repo.root / ".gitattributes").read_text().count("merge=union") == 1
 
 
+@pytest.mark.parametrize(
+    "shell,marker",
+    [("bash", "complete -F"), ("zsh", "compdef"), ("fish", "complete -c grokmap")],
+)
+def test_completion(shell, marker, capsys):
+    code, out, err = run(capsys, "completion", shell)
+    assert code == 0 and not err
+    assert "status" in out and "quiz" in out and "completion" in out
+    assert marker in out
+
+
+def test_completion_rejects_unknown_shell():
+    with pytest.raises(SystemExit) as exc:
+        main(["completion", "powershell"])
+    assert exc.value.code == 2
+
+
 def test_not_a_repo(tmp_path, capsys):
     code, _, err = run(capsys, "-C", str(tmp_path), "status")
     assert code == 2 and "not inside a git repository" in err
