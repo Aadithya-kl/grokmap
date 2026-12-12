@@ -771,6 +771,61 @@ def cmd_mcp(args) -> int:
     return 0
 
 
+def _completion_words() -> tuple[list[str], list[str]]:
+    """Return (subcommands, top-level flags), read from the parser so they never drift."""
+    commands: list[str] = []
+    flags: list[str] = []
+    for action in build_parser()._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            commands.extend(action.choices)
+        elif action.option_strings:
+            flags.extend(action.option_strings)
+    return commands, flags
+
+
+def cmd_completion(args) -> int:
+    commands, flags = _completion_words()
+    cmds = " ".join(commands)
+    opts = " ".join(flags)
+    if args.shell == "bash":
+        script = (
+            "_grokmap_completion() {\n"
+            '    local cur="${COMP_WORDS[COMP_CWORD]}"\n'
+            f'    local commands="{cmds}"\n'
+            f'    local flags="{opts}"\n'
+            "    if (( COMP_CWORD == 1 )); then\n"
+            '        COMPREPLY=( $(compgen -W "${commands} ${flags}" -- "$cur") )\n'
+            "    else\n"
+            '        COMPREPLY=( $(compgen -W "${flags}" -- "$cur") )\n'
+            "    fi\n"
+            "}\n"
+            "complete -F _grokmap_completion grokmap\n"
+        )
+    elif args.shell == "zsh":
+        script = (
+            "#compdef grokmap\n"
+            "_grokmap_completion() {\n"
+            "    local -a commands flags\n"
+            f"    commands=({cmds})\n"
+            f"    flags=({opts})\n"
+            "    if (( CURRENT == 2 )); then\n"
+            "        _describe 'command' commands\n"
+            "    else\n"
+            "        _describe 'option' flags\n"
+            "    fi\n"
+            "}\n"
+            "compdef _grokmap_completion grokmap\n"
+        )
+    else:  # fish
+        script = (
+            "complete -c grokmap -f\n"
+            f"complete -c grokmap -n '__fish_use_subcommand' -a '{cmds}' -d 'grokmap subcommands'\n"
+            f"complete -c grokmap -a '{opts}' -d 'grokmap options'\n"
+        )
+    print(script, end="")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="grokmap",
@@ -955,6 +1010,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--ci", action="store_true", help="also add .github/workflows/grokmap.yml")
     s.add_argument("--force", action="store_true", help="with --ci: replace an existing grokmap workflow")
     s.set_defaults(func=cmd_init)
+
+    s = sub.add_parser("completion", help="print a shell completion script (bash, zsh or fish)")
+    s.add_argument("shell", choices=("bash", "zsh", "fish"), help="shell to generate a completion script for")
+    s.set_defaults(func=cmd_completion)
     return p
 
 
