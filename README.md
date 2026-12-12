@@ -145,6 +145,8 @@ The skill teaches the agent to quiz you. The MCP server goes further: before the
 [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_grokmap-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=grokmap&config=%7B%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22grokmap-mcp%22%5D%7D)
 [![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=grokmap&config=eyJjb21tYW5kIjogInV2eCIsICJhcmdzIjogWyJncm9rbWFwLW1jcCJdfQ==)
 
+New to these editors? Follow the [60-second copy-paste setup guide for Cursor and Windsurf](docs/agents/cursor-windsurf.md).
+
 That block works in Cursor (`.cursor/mcp.json`), Windsurf, VS Code and most clients that start the server in your project folder. **Which repository it reads:** the folder the server starts in; if that isn't a git repository, the folder your client shares as a root (Cursor, VS Code and Claude Code do); or a `repo` path the agent passes, which must be inside one of those (add more with `--allow-repo PATH`). Claude Desktop can start servers in `/` without sharing a project folder, so give it one there: `"args": ["--directory", "/path/to/project", "grokmap-mcp"]` with `uvx`, or `"cwd": "/path/to/project"` where your client supports it. The first scan of a large repository can take a minute or more: the server starts it in the background, reports progress, and a tool that runs out of time says it is still scanning; asking again picks up where it left off. Elsewhere:
 
 ```bash
