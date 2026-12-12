@@ -57,6 +57,15 @@ def test_one_word_for_the_unverified_state():
     assert not hits, hits
 
 
+def test_report_has_live_file_filter():
+    """The riskiest-files table has a live, case-insensitive filter with a friendly empty message."""
+    html = _read("src/grokmap/report_template.html")
+    assert 'placeholder="Filter files..."' in html
+    assert '$("q").addEventListener("input", drawFiles)' in html
+    assert "f.p.toLowerCase().includes(q)" in html
+    assert '"No matching files"' in html
+
+
 def test_site_uses_video_and_pages_copies_files_that_exist():
     site = _read("site/index.html")
     assert "demo.gif" not in site and 'src="demo.mp4"' in site and 'poster="demo-poster.webp"' in site

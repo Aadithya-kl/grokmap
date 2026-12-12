@@ -159,7 +159,7 @@ footer code { font-size: 12px; }
   <section class="card">
     <h2>Riskiest files</h2>
     <p class="sub">Sorted by debt lines: AI-written lines nobody has shown they understand (fading and skimmed count half).</p>
-    <div class="tools"><input id="q" type="search" placeholder="Filter by path…" aria-label="Filter files by path"><label><input type="checkbox" id="all"> show all files</label></div>
+    <div class="tools"><input id="q" type="search" placeholder="Filter files..." aria-label="Filter files by path"><label><input type="checkbox" id="all"> show all files</label></div>
     <div style="overflow-x:auto"><table id="files"><thead><tr><th>File</th><th class="num">Lines</th><th class="num">AI lines</th><th class="num">Not verified</th><th class="num">Debt</th><th>Breakdown</th><th>Written by</th><th>Understood by</th></tr></thead><tbody></tbody></table></div>
   </section>
 
@@ -412,7 +412,7 @@ function drawFiles() {
   rows.sort((a, b) => b.d - a.d || b.n - a.n);
   if (!all) rows = rows.filter(f => f.d > 0).slice(0, 15);
   const tb = $("files").querySelector("tbody");
-  if (!rows.length) { tb.innerHTML = `<tr><td colspan="8" class="empty">${q ? "No files match." : "No comprehension debt. Every AI-written line has been understood by someone."}</td></tr>`; return; }
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="8" class="empty">${q ? "No matching files" : "No comprehension debt. Every AI-written line has been understood by someone."}</td></tr>`; return; }
   tb.innerHTML = rows.map(f => {
     const aiN = f.u + f.f + f.s + f.x;
     return `<tr><td class="path">${f.c ? "★ " : ""}${esc(f.p)}</td><td class="num">${fmt(f.n)}</td><td class="num">${fmt(aiN)}</td><td class="num">${fmt(f.x)}</td>
