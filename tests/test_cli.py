@@ -29,6 +29,21 @@ def test_status_json_out_matches_json_from_one_run(mixed_repo, capsys, tmp_path)
     assert json.loads(target.read_text(encoding="utf-8")) == json.loads(plain_json)
 
 
+@pytest.mark.parametrize(
+    ("args", "expected"),
+    [
+        (["--quiet"], 1),
+        (["-q", "--max-debt", "80"], 0),
+        (["--quiet", "--json"], 1),
+        (["--quiet", "--critical"], 0),
+    ],
+)
+def test_check_quiet(mixed_repo, capsys, args, expected):
+    code, out, _ = run(capsys, "-C", str(mixed_repo.root), "check", *args)
+    assert code == expected
+    assert out == ""
+
+
 def test_check_exit_codes(mixed_repo, capsys):
     root = str(mixed_repo.root)
     assert run(capsys, "-C", root, "check")[0] == 1
