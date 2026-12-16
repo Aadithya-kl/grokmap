@@ -330,6 +330,8 @@ def cmd_check(args) -> int:
     stats = res.critical if args.critical else res.total
     scope = "critical paths" if args.critical else "repository"
     if args.critical and not res.critical_files:
+        if args.quiet:
+            return 0
         if args.json:
             print(
                 json.dumps(
@@ -350,6 +352,8 @@ def cmd_check(args) -> int:
         print("grokmap check: no critical paths configured (set `critical = [...]` in .grokmap.toml); skipping.")
         return 0
     ok = stats.debt_pct <= limit
+    if args.quiet:
+        return 0 if ok else 1
     worst_files = []
     if not ok:
         files = res.critical_files if args.critical else list(res.files)
@@ -910,6 +914,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--no-cache", action="store_true")
     s.add_argument("--allow-shallow", action="store_true", help="decide even on a shallow clone (numbers will be incomplete)")
     s.add_argument("--json", action="store_true", help="print the check result as JSON")
+    s.add_argument("-q", "--quiet", action="store_true", help="suppress stdout, including JSON, and use the exit code")
     s.set_defaults(func=cmd_check)
 
     s = sub.add_parser("quiz", help="print a quiz brief for your coding agent")
