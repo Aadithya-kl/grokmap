@@ -563,6 +563,9 @@ def cmd_critical(args) -> int:
     except ValueError as exc:
         print(f"grokmap critical: {exc}", file=sys.stderr)
         return 2
+    if args.json:
+        print(json.dumps({"schema_version": SCHEMA_VERSION, "paths": updated, "remove": args.remove}, indent=2))
+        return 0
     verb = "no longer critical" if args.remove else "marked critical"
     print(
         f"grokmap: {verb}: {', '.join(globs)} ({path.name} lists {len(updated)} critical pattern{'s' if len(updated) != 1 else ''})"
@@ -651,6 +654,9 @@ def cmd_ignore(args) -> int:
     except ValueError as exc:
         print(f"grokmap ignore: {exc}", file=sys.stderr)
         return 2
+    if args.json:
+        print(json.dumps({"schema_version": SCHEMA_VERSION, "paths": updated, "remove": args.remove}, indent=2))
+        return 0
     verb = "no longer ignoring" if args.remove else "ignoring"
     print(
         f"grokmap: {verb} {', '.join(globs)} ({path.name} now excludes {len(updated)} pattern{'s' if len(updated) != 1 else ''})"
@@ -960,6 +966,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("critical", help="mark files or folders as critical paths (adds them to critical in .grokmap.toml)")
     s.add_argument("paths", nargs="+", help="files or folders, relative to the repository root, or globs")
     s.add_argument("--remove", action="store_true", help="stop treating them as critical")
+    s.add_argument("--json", action="store_true", help="print the updated critical paths as JSON")
     s.set_defaults(func=cmd_critical)
 
     s = sub.add_parser("config", help="show the Grok-map settings, or change one: config set pass_score 0.8")
@@ -978,6 +985,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("ignore", help="leave files or folders out of Grok-map (adds them to exclude in .grokmap.toml)")
     s.add_argument("paths", nargs="+", help="files or folders, relative to the repository root, or globs")
     s.add_argument("--remove", action="store_true", help="stop ignoring them")
+    s.add_argument("--json", action="store_true", help="print the updated ignore patterns as JSON")
     s.set_defaults(func=cmd_ignore)
 
     s = sub.add_parser("lines", help="per-line states for one file, as an editor sees it (used by the VS Code extension)")

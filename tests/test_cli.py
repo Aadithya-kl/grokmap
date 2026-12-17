@@ -52,6 +52,18 @@ def test_check_exit_codes(mixed_repo, capsys):
     assert code == 0 and "no critical paths" in out
 
 
+@pytest.mark.parametrize("command", ["critical", "ignore"])
+def test_path_edits_json(mixed_repo, capsys, command):
+    args = ("-C", str(mixed_repo.root), command)
+    code, out, _ = run(capsys, *args, "src", "README.md", "--json")
+    assert code == 0
+    assert json.loads(out) == {"schema_version": 1, "paths": ["src/**", "README.md"], "remove": False}
+
+    code, out, _ = run(capsys, *args, "src", "--remove", "--json")
+    assert code == 0
+    assert json.loads(out) == {"schema_version": 1, "paths": ["README.md"], "remove": True}
+
+
 def test_quiz_then_mark_round_trip(mixed_repo, capsys):
     root = str(mixed_repo.root)
     code, out, _ = run(capsys, "-C", root, "quiz", "src/ai.py")

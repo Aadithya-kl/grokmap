@@ -4,6 +4,7 @@
 
 ### Added
 
+- `grokmap critical --json` and `grokmap ignore --json` report the updated paths, schema version and whether `--remove` was used.
 - `grokmap check --quiet` (or `-q`) suppresses stdout, including JSON, while keeping exit codes and stderr diagnostics.
 - `--json` flag for `grokmap check` and `grokmap who`, emitting structured JSON with `schema_version` while preserving `check` exit codes.
 - **CLI:** `grokmap --no-color` and the `NO_COLOR` environment variable disable ANSI color codes in terminal output (JSON output is unchanged).
