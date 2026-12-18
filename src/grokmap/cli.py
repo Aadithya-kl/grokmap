@@ -314,7 +314,7 @@ def cmd_badge(args) -> int:
         text = render_endpoint(res.total.debt_pct, res.total.ai, args.label) + "\n"
         out = Path(args.output) if args.output else root / "grokmap-badge.json"
     else:
-        text = render_badge(res.total.debt_pct, res.total.ai, args.label)
+        text = render_badge(res.total.debt_pct, res.total.ai, args.label, style=args.style)
         out = Path(args.output) if args.output else root / "grokmap-badge.svg"
     safe_write(out, text, None if args.output else root)
     print(f"grokmap: wrote {out} ({res.total.debt_pct:.0f}% comprehension debt)")
@@ -897,7 +897,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("badge", help="write an SVG README badge")
     s.add_argument("-o", "--output")
-    s.add_argument("--label", default="comprehension debt")
+    s.add_argument("--label", default="comprehension debt", help="badge label for SVG and JSON output")
+    s.add_argument("--style", choices=("flat", "flat-square"), default="flat", help="SVG badge style (default: flat)")
     s.add_argument("--json", action="store_true", help="write a shields.io endpoint JSON instead of an SVG")
     s.add_argument("--no-cache", action="store_true")
     s.add_argument("--allow-shallow", action="store_true", help="decide even on a shallow clone (numbers will be incomplete)")

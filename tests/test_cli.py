@@ -1,5 +1,6 @@
 import json
 import re
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -95,6 +96,27 @@ def test_report_has_no_per_person_table_unless_asked(mixed_repo, capsys, tmp_pat
     assert '"by_person":false' in plain.read_text(encoding="utf-8")
     assert '"by_person":true' in ranked.read_text(encoding="utf-8")
     assert 'id="by-person-card" hidden' in plain.read_text(encoding="utf-8")
+
+
+def test_badge_style_and_custom_label(mixed_repo, capsys, tmp_path):
+    output = tmp_path / "badge.svg"
+    args = ("-C", str(mixed_repo.root), "badge", "-o", str(output))
+
+    assert run(capsys, *args)[0] == 0
+    default = output.read_bytes()
+    assert run(capsys, *args, "--style", "flat")[0] == 0
+    assert output.read_bytes() == default
+    assert ET.fromstring(default).find(".//{*}clipPath/{*}rect").get("rx") == "3"
+
+    label = 'ai debt & "review" <team>'
+    assert run(capsys, *args, "--style", "flat-square", "--label", label)[0] == 0
+    svg = ET.parse(output).getroot()
+    assert svg.find(".//{*}clipPath/{*}rect").get("rx") == "0"
+    assert svg.get("aria-label").startswith(label + ": ")
+    assert label in [text.text for text in svg.iter("{http://www.w3.org/2000/svg}text")]
+
+    assert run(capsys, *args, "--json", "--label", label)[0] == 0
+    assert json.loads(output.read_text())["label"] == label
 
 
 def test_report_and_badge(mixed_repo, capsys, tmp_path):
