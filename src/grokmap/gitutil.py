@@ -254,7 +254,8 @@ def ignore_revs(root: Path, extra: list[str] | None = None) -> list[str]:
 
 
 def blame_args(ignore: list[str] | None = None) -> list[str]:
-    args = ["blame", "--no-textconv", "--line-porcelain", "-w"]
+    # The parser needs each line and its commit, not a copy of the author metadata per line.
+    args = ["blame", "--no-textconv", "--porcelain", "-w"]
     for sha in ignore or []:
         args += ["--ignore-rev", sha]
     return args

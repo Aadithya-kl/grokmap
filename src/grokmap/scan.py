@@ -95,7 +95,7 @@ class Scan:
 
 
 def parse_blame(porcelain: str) -> list[tuple[int, str, str]]:
-    """Return (final_lineno, sha, content) for each line of `git blame --line-porcelain` output."""
+    """Return (final_lineno, sha, content) for each line of `git blame --porcelain` output."""
     out: list[tuple[int, str, str]] = []
     sha = ""
     lineno = 0
