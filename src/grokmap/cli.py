@@ -143,8 +143,12 @@ def cmd_status(args) -> int:
         if args.json:
             print(text)
             return 0
+    if args.top < 0:
+        print("grokmap status: --top must be 0 or greater", file=sys.stderr)
+        return 2
+    limit = None if args.top == 0 else args.top
     if args.markdown:
-        print(_markdown_summary(root.name, scan.head, res, args.top))
+        print(_markdown_summary(root.name, scan.head, res, limit))
         return 0
     t = res.total
     if scan.head is None:
@@ -175,7 +179,7 @@ def cmd_status(args) -> int:
         print(f"  Critical paths       {_debt_label(c.debt_pct, c.ai)} debt over {c.lines:,} lines")
     if t.people:
         print(f"  Understood by        {', '.join(f'{p} ({n:,})' for p, n in t.people.most_common(5))}")
-    risky = sorted(((p, s) for p, s in res.files.items() if s.debt > 0), key=lambda x: -x[1].debt)[: args.top]
+    risky = sorted(((p, s) for p, s in res.files.items() if s.debt > 0), key=lambda x: -x[1].debt)[:limit]
     if risky:
         print()
         print(_c(ROW.format("Riskiest files", "lines", "AI", "unverified", "debt"), "1"))
@@ -190,7 +194,7 @@ def cmd_status(args) -> int:
     return 0
 
 
-def _markdown_summary(name, head, res, top: int) -> str:
+def _markdown_summary(name, head, res, top: int | None) -> str:
     t = res.total
     from grokmap.prdiff import md_code
 
@@ -865,7 +869,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_tour)
 
     s = sub.add_parser("status", help="summary of comprehension debt and the riskiest files")
-    s.add_argument("--top", type=int, default=10)
+    s.add_argument("--top", type=int, default=10, help="max riskiest files to show (0 for all, default: 10)")
     s.add_argument("--json", action="store_true", help="machine-readable output")
     s.add_argument("--markdown", action="store_true", help="markdown summary (for PR comments and CI job summaries)")
     s.add_argument("--json-out", metavar="FILE", help="also write the --json output to FILE, from the same scan")

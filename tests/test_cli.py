@@ -21,6 +21,28 @@ def test_status_and_json(mixed_repo, capsys):
     assert data["total"]["ai"] == 12 and data["files"]["src/bot.py"]["tools"] == {"copilot": 5}
 
 
+def test_status_top_limit_and_unlimited(mixed_repo, capsys):
+    root = str(mixed_repo.root)
+    code, out_one, _ = run(capsys, "-C", root, "status", "--top", "1")
+    assert code == 0
+    assert "src/ai.py" in out_one
+    assert "src/bot.py" not in out_one
+
+    code, out_all, _ = run(capsys, "-C", root, "status", "--top", "0")
+    assert code == 0
+    assert "src/ai.py" in out_all
+    assert "src/bot.py" in out_all
+
+    code, md_one, _ = run(capsys, "-C", root, "status", "--markdown", "--top", "1")
+    assert code == 0 and "src/ai.py" in md_one and "src/bot.py" not in md_one
+
+    code, md_all, _ = run(capsys, "-C", root, "status", "--markdown", "--top", "0")
+    assert code == 0 and "src/ai.py" in md_all and "src/bot.py" in md_all
+
+    code, _, err = run(capsys, "-C", root, "status", "--top", "-1")
+    assert code == 2 and "--top" in err
+
+
 def test_status_json_out_matches_json_from_one_run(mixed_repo, capsys, tmp_path):
     root = str(mixed_repo.root)
     _, plain_json, _ = run(capsys, "-C", root, "status", "--json")

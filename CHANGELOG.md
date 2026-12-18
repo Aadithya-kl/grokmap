@@ -17,6 +17,7 @@
 
 ### Changed
 
+- `grokmap status --top 0` now lists all files with comprehension debt (in both plain and `--markdown` output) instead of returning an empty table, and negative `--top` values exit with code 2.
 - Cold scans read Git blame metadata once per commit per file instead of once per line.
 
 ## [0.8.3] - 2026-12-05
