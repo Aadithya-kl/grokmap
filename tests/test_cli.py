@@ -42,6 +42,8 @@ def test_status_top_limit_and_unlimited(mixed_repo, capsys):
 
     code, _, err = run(capsys, "-C", root, "status", "--top", "-1")
     assert code == 2 and "--top" in err
+
+
 def test_status_csv(mixed_repo, capsys):
     root = str(mixed_repo.root)
     _, out, _ = run(capsys, "-C", root, "status", "--json")
