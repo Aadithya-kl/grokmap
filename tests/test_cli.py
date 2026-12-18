@@ -1,3 +1,4 @@
+import csv
 import json
 import re
 import xml.etree.ElementTree as ET
@@ -19,6 +20,21 @@ def test_status_and_json(mixed_repo, capsys):
     code, out, _ = run(capsys, "-C", str(mixed_repo.root), "status", "--json")
     data = json.loads(out)
     assert data["total"]["ai"] == 12 and data["files"]["src/bot.py"]["tools"] == {"copilot": 5}
+
+
+def test_status_csv(mixed_repo, capsys):
+    root = str(mixed_repo.root)
+    _, out, _ = run(capsys, "-C", root, "status", "--json")
+    files = json.loads(out)["files"]
+    code, out, _ = run(capsys, "-C", root, "status", "--format", "csv")
+    assert code == 0 and "Comprehension debt" not in out
+    rows = list(csv.reader(out.splitlines()))
+    assert rows[0] == ["path", "lines", "ai_lines", "unread", "debt_pct"]
+    assert len(rows) - 1 == len(files)
+    assert [row[0] for row in rows[1:]] == sorted(files)
+    for row in rows[1:]:
+        assert int(row[1]) >= 0 and int(row[2]) >= 0 and int(row[3]) >= 0
+        float(row[4])
 
 
 def test_status_json_out_matches_json_from_one_run(mixed_repo, capsys, tmp_path):
