@@ -13,6 +13,10 @@
 - **VS Code extension:** Dutch (`nl`) translation.
 - **VS Code extension:** Italian (`it`) translation.
 
+### Changed
+
+- Cold scans read Git blame metadata once per commit per file instead of once per line.
+
 ## [0.8.3] - 2026-12-05
 
 ### Changed

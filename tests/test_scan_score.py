@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
+from grokmap import gitutil
 from grokmap.config import Config
 from grokmap.ledger import Record, append_records, load_ledger
 from grokmap.quiz import mark
@@ -14,6 +15,16 @@ def test_parse_blame_handles_repeated_commits():
         f"{sha} 2 2\nauthor A\nsummary s\nfilename f.py\n\t    return 1\n"
     )
     assert parse_blame(porcelain) == [(1, sha, "def a():"), (2, sha, "    return 1")]
+
+
+def test_compact_blame_preserves_interleaved_commits(repo):
+    repo.write("f.py", "first\nold\n\tindented\nlast\n")
+    a = repo.commit("original")
+    repo.write("f.py", "first\nnew\n\tindented\nlast\n")
+    b = repo.commit("change the middle")
+    output = gitutil.blame_porcelain(repo.root, "f.py")
+    assert output.count("\nauthor ") == 2
+    assert parse_blame(output) == [(1, a, "first"), (2, b, "new"), (3, a, "\tindented"), (4, a, "last")]
 
 
 def test_meaningful_lines():
