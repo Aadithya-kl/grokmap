@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import os
 import re
@@ -147,6 +148,12 @@ def cmd_status(args) -> int:
         print("grokmap status: --top must be 0 or greater", file=sys.stderr)
         return 2
     limit = None if args.top == 0 else args.top
+    if args.format == "csv":
+        writer = csv.writer(sys.stdout)
+        writer.writerow(["path", "lines", "ai_lines", "unread", "debt_pct"])
+        for p, s in sorted(res.files.items()):
+            writer.writerow([p, s.lines, s.ai, s.unread, round(s.debt_pct, 1)])
+        return 0
     if args.markdown:
         print(_markdown_summary(root.name, scan.head, res, limit))
         return 0
@@ -872,6 +879,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--top", type=int, default=10, help="max riskiest files to show (0 for all, default: 10)")
     s.add_argument("--json", action="store_true", help="machine-readable output")
     s.add_argument("--markdown", action="store_true", help="markdown summary (for PR comments and CI job summaries)")
+    s.add_argument("--format", choices=("text", "csv"), default="text", help="output format (default: text)")
     s.add_argument("--json-out", metavar="FILE", help="also write the --json output to FILE, from the same scan")
     s.add_argument("--no-cache", action="store_true")
     s.set_defaults(func=cmd_status)
