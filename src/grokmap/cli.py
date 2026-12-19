@@ -914,7 +914,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_diff)
 
     s = sub.add_parser("badge", help="write an SVG README badge")
-    s.add_argument("-o", "--output")
+    s.add_argument("-o", "--out", dest="output", metavar="FILE", help="write badge to FILE")
     s.add_argument("--label", default="comprehension debt", help="badge label for SVG and JSON output")
     s.add_argument("--style", choices=("flat", "flat-square"), default="flat", help="SVG badge style (default: flat)")
     s.add_argument("--json", action="store_true", help="write a shields.io endpoint JSON instead of an SVG")
