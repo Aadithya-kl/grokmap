@@ -168,6 +168,20 @@ def test_badge_style_and_custom_label(mixed_repo, capsys, tmp_path):
     assert run(capsys, *args, "--json", "--label", label)[0] == 0
     assert json.loads(output.read_text())["label"] == label
 
+@pytest.mark.parametrize("flag", ["-o", "--out"])
+def test_badge_output_flag(mixed_repo, capsys, tmp_path, flag):
+    output = tmp_path / "docs" / "badge.svg"
+
+    code, _, _ = run(
+        capsys,
+        "-C", str(mixed_repo.root),
+        "badge", flag, str(output),
+    )
+
+    assert code == 0
+    assert output.is_file()
+    assert "comprehension debt" in output.read_text(encoding="utf-8")
+
 
 def test_report_and_badge(mixed_repo, capsys, tmp_path):
     root = str(mixed_repo.root)
