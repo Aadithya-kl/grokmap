@@ -39,7 +39,6 @@ def info(message="fix", name="Dev", email="dev@example.com", sha="a" * 40):
         ("fix\n\nCo-authored-by: OpenHands <openhands@all-hands.dev>", "Dev", "d@x.io", "openhands"),
         ("fix\n\nCo-authored-by: Roo Code <roo-code@users.noreply.github.com>", "Dev", "d@x.io", "roo"),
         ("fix", "Zed Agent", "zed-agent@users.noreply.github.com", "zed"),
-
     ],
 )
 def test_builtin_signatures(message, name, email, tool):

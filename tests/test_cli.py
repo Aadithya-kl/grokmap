@@ -168,14 +168,18 @@ def test_badge_style_and_custom_label(mixed_repo, capsys, tmp_path):
     assert run(capsys, *args, "--json", "--label", label)[0] == 0
     assert json.loads(output.read_text())["label"] == label
 
+
 @pytest.mark.parametrize("flag", ["-o", "--out"])
 def test_badge_output_flag(mixed_repo, capsys, tmp_path, flag):
     output = tmp_path / "docs" / "badge.svg"
 
     code, _, _ = run(
         capsys,
-        "-C", str(mixed_repo.root),
-        "badge", flag, str(output),
+        "-C",
+        str(mixed_repo.root),
+        "badge",
+        flag,
+        str(output),
     )
 
     assert code == 0
@@ -335,4 +339,3 @@ def test_doctor_not_a_repo(tmp_path, capsys):
     code, out, err = run(capsys, "-C", str(tmp_path), "doctor")
     assert code == 1
     assert "not a git repository" in out
-

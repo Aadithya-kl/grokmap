@@ -806,6 +806,7 @@ def _completion_words() -> tuple[list[str], list[str]]:
 
 def cmd_doctor(args) -> int:
     import shutil
+
     from grokmap.config import config_source
 
     python_version = sys.version.split()[0]

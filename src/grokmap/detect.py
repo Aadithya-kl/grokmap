@@ -64,7 +64,6 @@ BUILTIN_SIGNATURES: list[tuple[str, str, str]] = [
     # Zed
     ("zed", "message", _CO + r"<zed-agent@users\.noreply\.github\.com>"),
     ("zed", "author", r"zed-agent@users\.noreply\.github\.com"),
-
     # Charm Crush
     ("crush", "message", _CO + r"<crush@charm\.land>"),
     ("crush", "author", r"crush@charm\.land"),

@@ -66,7 +66,6 @@ def test_unknown_config_key_emits_warning(repo):
     assert cfg.max_debt == 40.0
 
 
-
 def test_bad_config_is_a_clear_cli_error(mixed_repo, capsys):
     (mixed_repo.root / ".grokmap.toml").write_text("[grokmap]\ndecay_days = -3\n")
     assert main(["-C", str(mixed_repo.root), "status"]) == 2
