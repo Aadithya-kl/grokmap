@@ -50,10 +50,21 @@ BUILTIN_SIGNATURES: list[tuple[str, str, str]] = [
     # Amp
     ("amp", "message", _CO + r"<amp@ampcode\.com>"),
     ("amp", "author", r"amp@ampcode\.com"),
+    # OpenHands
+    ("openhands", "message", _CO + r"(openhands\[bot\]|openhands-agent\[bot\]|<openhands@all-hands\.dev>)"),
+    ("openhands", "author", r"openhands\[bot\]|openhands-agent\[bot\]|openhands@all-hands\.dev"),
     # Cline
     ("cline", "message", _CO + r"<cline-agent@users\.noreply\.github\.com>"),
     ("cline", "message", r"generated (with|by) \[?cline\b"),
     ("cline", "author", r"cline-agent@users\.noreply\.github\.com"),
+    # Roo Code
+    ("roo", "message", _CO + r"<(roo-code|roo-clinic|roo)@users\.noreply\.github\.com>"),
+    ("roo", "message", r"generated (with|by) \[?roo (code|clinic)\b"),
+    ("roo", "author", r"(roo-code|roo-clinic|roo)@users\.noreply\.github\.com"),
+    # Zed
+    ("zed", "message", _CO + r"<zed-agent@users\.noreply\.github\.com>"),
+    ("zed", "author", r"zed-agent@users\.noreply\.github\.com"),
+
     # Charm Crush
     ("crush", "message", _CO + r"<crush@charm\.land>"),
     ("crush", "author", r"crush@charm\.land"),

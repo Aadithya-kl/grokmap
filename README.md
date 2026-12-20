@@ -321,7 +321,10 @@ It also writes the repo summary to the job page, uploads the heatmap as an artif
    | OpenAI Codex | `chatgpt-codex-connector[bot]`, `codex[bot]`, co-author `<noreply@openai.com>` or `<codex@openai.com>`, `Assisted-by: Codex` |
    | opencode | `opencode-agent[bot]`, `opencodejr[bot]`, `opencode <opencode@sst.dev>` |
    | Amp | `Co-authored-by: Amp <amp@ampcode.com>` |
+   | OpenHands | `openhands[bot]`, `openhands-agent[bot]`, `openhands <openhands@all-hands.dev>` |
    | Cline | `Co-authored-by: Cline Agent <cline-agent@users.noreply.github.com>`, `Generated with [Cline]` |
+   | Roo Code | `Co-authored-by: Roo Code <roo-code@users.noreply.github.com>`, `Generated with [Roo Code]` |
+   | Zed | `zed-agent@users.noreply.github.com` as author or co-author |
    | Aider | `aider:` message prefix, `(aider)` author suffix, co-author `<noreply@aider.chat>` |
    | Charm Crush | `crush@charm.land` as author or co-author |
    | Devin | `devin-ai-integration[bot]` as author or co-author |
