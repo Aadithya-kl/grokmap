@@ -47,7 +47,6 @@ def test_status_reports_excluded_and_minified_files(mixed_repo, capsys):
         ("max_debt = 140", "max_debt"),
         ("exclude = 'docs'", "list of strings"),
         ("ignore_commits = ['not-a-sha']", "ignore_commits"),
-        ("pass_scor = 0.7", "unknown setting"),
         ("[grokmap.ai_patterns]\nbad = '(unclosed'", "regular expression"),
     ],
 )
@@ -58,6 +57,14 @@ def test_config_values_are_validated_when_read(repo, toml, err):
     else:
         with pytest.raises(ConfigError, match=err):
             load_config(repo.root)
+
+
+def test_unknown_config_key_emits_warning(repo):
+    (repo.root / ".grokmap.toml").write_text("[grokmap]\nmax_deebt = 30\n")
+    with pytest.warns(UserWarning, match="unknown configuration key 'max_deebt'"):
+        cfg = load_config(repo.root)
+    assert cfg.max_debt == 40.0
+
 
 
 def test_bad_config_is_a_clear_cli_error(mixed_repo, capsys):
