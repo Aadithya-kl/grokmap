@@ -284,6 +284,19 @@ jobs:
   `[![comprehension debt](https://raw.githubusercontent.com/OWNER/REPO/grokmap-badge/grokmap-badge.svg)](https://github.com/Aadithya-kl/grokmap)`
 - **Mondays:** a digest comment on a "Grok-map weekly digest" issue: new AI code, what the team checked, the trend, and what's still unverified. Close the issue to stop it.
 
+## Pre-commit hook
+
+Add `grokmap` to your `.pre-commit-config.yaml` to run `grokmap check` automatically:
+
+```yaml
+repos:
+  - repo: https://github.com/Aadithya-kl/grokmap
+    rev: v0.1.0  # or a specific tag / commit SHA
+    hooks:
+      - id: grokmap-check
+```
+
+
 Everything is report-only until you set a limit.
 
 On every pull request it posts **one comment** (and keeps it up to date) like this:
