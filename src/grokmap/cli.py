@@ -804,6 +804,102 @@ def _completion_words() -> tuple[list[str], list[str]]:
     return commands, flags
 
 
+def cmd_doctor(args) -> int:
+    import shutil
+    from grokmap.config import config_source
+
+    python_version = sys.version.split()[0]
+    git_exec = shutil.which("git")
+    git_available = git_exec is not None
+    git_ver = ""
+    if git_available:
+        try:
+            git_ver = gitutil.run_git(["--version"], Path.cwd(), check=False).strip()
+        except Exception:
+            git_ver = "unknown"
+
+    target_dir = Path(args.repo or ".").resolve()
+    is_repo = False
+    repo_root_str = None
+    is_shallow = False
+    try:
+        root = gitutil.repo_root(target_dir)
+        is_repo = True
+        repo_root_str = str(root)
+        is_shallow = gitutil.is_shallow(root)
+    except Exception:
+        root = target_dir
+
+    cfg_src = config_source(root) if is_repo else None
+    cfg_valid = False
+    cfg_err = None
+    if cfg_src:
+        try:
+            _ = load_config(root)
+            cfg_valid = True
+        except Exception as exc:
+            cfg_err = str(exc)
+
+    mcp_installed = False
+    try:
+        import mcp  # noqa: F401
+
+        mcp_installed = True
+    except ImportError:
+        pass
+
+    healthy = git_available and is_repo
+
+    if getattr(args, "json", False):
+        res = {
+            "python": python_version,
+            "git_available": git_available,
+            "git_version": git_ver,
+            "is_git_repo": is_repo,
+            "repo_root": repo_root_str,
+            "is_shallow": is_shallow,
+            "config_source": cfg_src,
+            "config_valid": cfg_valid,
+            "mcp_installed": mcp_installed,
+            "healthy": healthy,
+        }
+        if cfg_err:
+            res["config_error"] = cfg_err
+        print(json.dumps(res, indent=2))
+        return 0 if healthy else 1
+
+    print("grokmap doctor:")
+    print(f"  python        {python_version} (OK)")
+    if git_available:
+        print(f"  git           {git_ver} (OK)")
+    else:
+        print("  git           not found in PATH (FAIL)")
+
+    if is_repo:
+        print(f"  git repo      {repo_root_str} (OK)")
+        if is_shallow:
+            print("  shallow       yes (WARN: blame numbers may be incomplete)")
+        else:
+            print("  shallow       no (OK)")
+    else:
+        print("  git repo      not a git repository (FAIL)")
+
+    if cfg_src:
+        if cfg_valid:
+            print(f"  config        {cfg_src} (OK)")
+        else:
+            print(f"  config        {cfg_src} invalid: {cfg_err} (FAIL)")
+    else:
+        print("  config        none found (using default settings)")
+
+    if mcp_installed:
+        print("  mcp extra     installed (OK)")
+    else:
+        print("  mcp extra     not installed (optional)")
+
+    return 0 if healthy else 1
+
+
 def cmd_completion(args) -> int:
     commands, flags = _completion_words()
     cmds = " ".join(commands)
@@ -935,6 +1031,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--json", action="store_true", help="print the check result as JSON")
     s.add_argument("-q", "--quiet", action="store_true", help="suppress stdout, including JSON, and use the exit code")
     s.set_defaults(func=cmd_check)
+
+    s = sub.add_parser("doctor", help="check repo and environment setup")
+    s.add_argument("--json", action="store_true", help="machine-readable JSON output")
+    s.set_defaults(func=cmd_doctor)
 
     s = sub.add_parser("quiz", help="print a quiz brief for your coding agent")
     s.add_argument("paths", nargs="*", help="files or folders (default: whole repo)")

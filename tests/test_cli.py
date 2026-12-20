@@ -308,3 +308,31 @@ def test_no_color_env_and_flag_omit_ansi(mixed_repo, capsys, monkeypatch):
     assert code == 0 and "\x1b[" not in out and "Comprehension debt" in out
     code, out, _ = run(capsys, "--no-color", "-C", root, "status", "--json")
     assert code == 0 and json.loads(out)["total"]["ai"] == 12
+
+
+def test_doctor_command(mixed_repo, capsys):
+    root = str(mixed_repo.root)
+    code, out, err = run(capsys, "-C", root, "doctor")
+    assert code == 0
+    assert "grokmap doctor:" in out
+    assert "python" in out
+    assert "git" in out
+    assert "(OK)" in out
+
+
+def test_doctor_command_json(mixed_repo, capsys):
+    root = str(mixed_repo.root)
+    code, out, err = run(capsys, "-C", root, "doctor", "--json")
+    assert code == 0
+    data = json.loads(out)
+    assert "python" in data
+    assert data["git_available"] is True
+    assert data["is_git_repo"] is True
+    assert data["healthy"] is True
+
+
+def test_doctor_not_a_repo(tmp_path, capsys):
+    code, out, err = run(capsys, "-C", str(tmp_path), "doctor")
+    assert code == 1
+    assert "not a git repository" in out
+
