@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import difflib
 import functools
 import re
 import tomllib
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -211,8 +213,15 @@ def _load_config(root: Path) -> Config:
             # per repository, so the same person gets different pseudonyms in different repositories
             cfg.people_salt = gitutil.run_git(["rev-list", "--max-parents=0", "HEAD"], root, check=False).split("\n")[0]
     unknown = set(data) - KNOWN_KEYS
-    if unknown:
-        raise ConfigError(f"unknown setting{'s' if len(unknown) > 1 else ''}: {', '.join(sorted(unknown))}")
+    for key in sorted(unknown):
+        matches = difflib.get_close_matches(key, KNOWN_KEYS, n=1, cutoff=0.6)
+        suggestion = f" (did you mean '{matches[0]}'?)" if matches else ""
+        source = config_source(root) or "configuration"
+        warnings.warn(
+            f"unknown configuration key '{key}' in {source}{suggestion}",
+            UserWarning,
+            stacklevel=2,
+        )
     return cfg
 
 
