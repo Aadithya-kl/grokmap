@@ -44,6 +44,7 @@ header { display: flex; align-items: baseline; justify-content: space-between; g
 .brand h1 { margin: 0; font-size: 24px; font-weight: 650; }
 .meta { color: var(--ink-2); font-size: 13px; }
 button.theme { background: var(--surface); color: var(--ink); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+button.copy-summary-button { background: var(--surface); color: var(--ink); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
 .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 20px; }
 .card h2 { margin: 0 0 4px; font-size: 16px; font-weight: 650; }
 .card .sub { margin: 0 0 16px; color: var(--ink-2); font-size: 13px; }
@@ -119,6 +120,7 @@ footer code { font-size: 12px; }
   <header>
     <div><div class="brand"><b>Grok-map</b><h1 id="repo"></h1><span class="meta" id="meta"></span></div><div class="note" id="note" hidden></div></div>
     <button class="theme" id="theme" type="button" aria-live="polite">Theme: auto</button>
+    <button class="copy-summary-button" id="copy-summary" type="button" aria-live="polite">Copy Summary</button>
   </header>
 
   <section class="hero">
@@ -208,6 +210,49 @@ const $ = id => document.getElementById(id);
   $("theme").addEventListener("click", () => { i = (i + 1) % 3; try { localStorage.setItem("grokmap-theme", order[i]); } catch (e) {} apply(); });
   apply();
 })();
+
+// ---------- copy summary----------
+(function copySummarySetup(){
+  const apply = () => {
+    $("copy-summary").textContent = "Copy summary";
+  };
+  $("copy-summary").addEventListener('click', copySummary);
+  apply();
+})();
+
+async function copySummary(){
+  const q = $("q").value.trim().toLowerCase(); 
+  let rows = DATA.files.filter(function(file) { 
+    return !q || file.p.toLowerCase().includes(q)}
+  );
+  rows.sort((a, b) => b.d - a.d || b.n - a.n);
+  let threeRiskiest = rows.slice(0,3);
+
+  const filesMarkdown = threeRiskiest.length
+  ? threeRiskiest.map((file, index) =>
+      `${index + 1}. \`${file.p}\` — ${file.d} debt lines`
+    ).join("\n")
+  : "There are no files with comprehension debt.";
+
+  const markdown = [
+    `## ${DATA.repo}`,
+    "",
+    `- Comprehension debt: ${DATA.total.debt_pct}%`,
+    `- AI-written lines: ${DATA.total.ai_pct}%`,
+    "- Top 3 riskiest files:",
+    filesMarkdown
+  ].join("\n");
+
+  await navigator.clipboard.writeText(markdown);
+  changeNameCopyButton();
+}
+
+function changeNameCopyButton(){
+  $("copy-summary").textContent = "Copied!";
+  setTimeout(()=>{
+    $("copy-summary").textContent = "Copy summary";
+  },2500)
+}
 
 // ---------- header + hero ----------
 const T = DATA.total;
