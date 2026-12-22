@@ -90,6 +90,7 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th { text-align: left; color: var(--ink-2); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
 td { padding: 8px 10px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+#files thead .clickable-thead { background: none; border: 0;padding: 0;margin: 0;font: inherit;color: inherit;line-height: inherit;text-align: inherit;display: block;width: 100%;cursor: pointer;appearance: none;-webkit-appearance: none;}
 td.path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; min-width: 14ch; word-break: normal; overflow-wrap: anywhere; }
 .mini { display: flex; gap: 2px; height: 10px; width: 140px; border-radius: 3px; overflow: hidden; }
 .mini span { display: block; height: 100%; }
@@ -162,7 +163,20 @@ footer code { font-size: 12px; }
     <h2>Riskiest files</h2>
     <p class="sub">Sorted by debt lines: AI-written lines nobody has shown they understand (fading and skimmed count half).</p>
     <div class="tools"><input id="q" type="search" placeholder="Filter files..." aria-label="Filter files by path"><label><input type="checkbox" id="all"> show all files</label></div>
-    <div style="overflow-x:auto"><table id="files"><thead><tr><th>File</th><th class="num">Lines</th><th class="num">AI lines</th><th class="num">Not verified</th><th class="num">Debt</th><th>Breakdown</th><th>Written by</th><th>Understood by</th></tr></thead><tbody></tbody></table></div>
+    <div style="overflow-x:auto"><table id="files">
+      <thead>
+        <tr>
+          <th><button type="button" class="clickable-thead" data-sort="file">File &nbsp;▲ / ▼<span class="sort-ind"></span></button></th>
+          <th class="num"><button type="button" class="clickable-thead" data-sort="lines">Lines &nbsp;▲ / ▼<span class="sort-ind"></span></button></th>
+          <th class="num"><button type="button" class="clickable-thead" data-sort="ai">AI lines &nbsp;▲ / ▼<span class="sort-ind"></span></button></th>
+          <th class="num"><button type="button" class="clickable-thead" data-sort="unverified">Not verified &nbsp;▲ / ▼<span class="sort-ind"></span></button></th>
+          <th class="num"><button type="button" class="clickable-thead" data-sort="debt">Debt &nbsp;▲ / ▼<span class="sort-ind"></span></button></th>
+          <th>Breakdown</th>
+          <th>Written by</th>
+          <th>Understood by</th>
+        </tr>
+      </thead>
+      <tbody></tbody></table></div>
   </section>
 
   <section class="grid2" id="by-section">
