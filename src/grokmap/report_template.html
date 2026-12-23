@@ -90,6 +90,7 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th { text-align: left; color: var(--ink-2); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
 td { padding: 8px 10px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+#files thead .clickable-thead { background: none; border: 0;padding: 0;margin: 0;font: inherit;color: inherit;line-height: inherit;text-align: inherit;display: block;width: 100%;cursor: pointer;appearance: none;-webkit-appearance: none;}
 td.path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; min-width: 14ch; word-break: normal; overflow-wrap: anywhere; }
 .mini { display: flex; gap: 2px; height: 10px; width: 140px; border-radius: 3px; overflow: hidden; }
 .mini span { display: block; height: 100%; }
@@ -162,7 +163,20 @@ footer code { font-size: 12px; }
     <h2>Riskiest files</h2>
     <p class="sub">Sorted by debt lines: AI-written lines nobody has shown they understand (fading and skimmed count half).</p>
     <div class="tools"><input id="q" type="search" placeholder="Filter files..." aria-label="Filter files by path"><label><input type="checkbox" id="all"> show all files</label></div>
-    <div style="overflow-x:auto"><table id="files"><thead><tr><th>File</th><th class="num">Lines</th><th class="num">AI lines</th><th class="num">Not verified</th><th class="num">Debt</th><th>Breakdown</th><th>Written by</th><th>Understood by</th></tr></thead><tbody></tbody></table></div>
+    <div style="overflow-x:auto"><table id="files">
+      <thead>
+        <tr>
+          <th><button type="button" class="clickable-thead" data-sort="file">File &nbsp;▲ / ▼</button></th>
+          <th class="num"><button type="button" class="clickable-thead" data-sort="lines">Lines &nbsp;▲ / ▼</button></th>
+          <th class="num"><button type="button" class="clickable-thead" data-sort="ai">AI lines &nbsp;▲ / ▼</button></th>
+          <th class="num"><button type="button" class="clickable-thead" data-sort="unverified">Not verified &nbsp;▲ / ▼</button></th>
+          <th class="num"><button type="button" class="clickable-thead" data-sort="debt">Debt &nbsp;▲ / ▼</button></th>
+          <th>Breakdown</th>
+          <th>Written by</th>
+          <th>Understood by</th>
+        </tr>
+      </thead>
+      <tbody></tbody></table></div>
   </section>
 
   <section class="grid2" id="by-section">
@@ -278,6 +292,44 @@ if (DATA.critical) {
   $("t-x").textContent = people.length;
   $("t-x-s").textContent = !people.length ? "run grokmap quiz" : DATA.by_person ? people.slice(0, 2).join(", ") + (people.length > 2 ? "…" : "") : "names per file in the map";
 }
+
+// ---------- clickable, sortable table headers ----------
+let sortKey = "debt";
+let sortDir = "desc"; 
+
+function fileAILines(file) {
+  return file.u + file.f + file.s + file.x;
+}
+
+function fileSortValue(file, key) {
+  if (key === "file") {
+    return file.p.toLowerCase();
+  } else if (key === "lines") {
+    return file.n;
+  } else if (key === "ai") {
+    return fileAILines(file);
+  } else if (key === "unverified") {
+    return file.x;
+  } else if (key === "debt") {
+    if (fileAILines(file)) {
+      return file.d / file.n;
+    }
+    return -1;
+  } 
+}
+
+document.querySelectorAll("#files thead [data-sort]").forEach(el => {
+  el.addEventListener("click", () => {
+    const key = el.dataset.sort;
+    if (key === sortKey) {
+      sortDir = sortDir === "asc" ? "desc" : "asc";
+    } else {
+      sortKey = key;
+      sortDir = key === "file" ? "asc" : "desc";
+    }
+    drawFiles();
+  });
+});
 
 // ---------- stacked bar ----------
 const counts = { h: T.human, u: T.understood, f: T.fading, s: T.skimmed, x: T.unread };
@@ -452,14 +504,37 @@ function mini(f) {
   return `<div class="mini" aria-hidden="true">${STATES.filter(s => f[s.key] > 0).map(s => `<span style="flex:${f[s.key]} 1 0;background:var(${s.css})"></span>`).join("")}</div>`;
 }
 function drawFiles() {
-  const q = $("q").value.trim().toLowerCase(); const all = $("all").checked;
+  const q = $("q").value.trim().toLowerCase();
+  const all = $("all").checked;
   let rows = DATA.files.filter(f => !q || f.p.toLowerCase().includes(q));
-  rows.sort((a, b) => b.d - a.d || b.n - a.n);
-  if (!all) rows = rows.filter(f => f.d > 0).slice(0, 15);
+  if (!all) {
+    rows = rows.filter(file => file.d > 0);
+  };
+
+  const dir = sortDir === "asc" ? 1 : -1;
+  rows.sort((a, b) => {
+    const va = fileSortValue(a, sortKey);
+    const vb = fileSortValue(b, sortKey);
+    if (va < vb) {
+      return -1 * dir;
+    }
+    if (va > vb) {
+      return 1 * dir;
+    }
+    return a.p.localeCompare(b.p);
+  });
+
+  if (!all){
+    rows = rows.slice(0, 15)
+  };
+
   const tb = $("files").querySelector("tbody");
-  if (!rows.length) { tb.innerHTML = `<tr><td colspan="8" class="empty">${q ? "No matching files" : "No comprehension debt. Every AI-written line has been understood by someone."}</td></tr>`; return; }
+  if (!rows.length) {
+    tb.innerHTML = `<tr><td colspan="8" class="empty">${q ? "No matching files" : "No comprehension debt. Every AI-written line has been understood by someone."}</td></tr>`;
+    return;
+  }
   tb.innerHTML = rows.map(f => {
-    const aiN = f.u + f.f + f.s + f.x;
+    const aiN = fileAILines(f);
     return `<tr><td class="path">${f.c ? "★ " : ""}${esc(f.p)}</td><td class="num">${fmt(f.n)}</td><td class="num">${fmt(aiN)}</td><td class="num">${fmt(f.x)}</td>
       <td class="num">${aiN ? p1(pct(f.d, f.n)) : "–"}</td><td>${mini(f)}</td>
       <td>${Object.keys(f.t).map(t => `<span class="pill">${esc(t)}</span>`).join("") || "–"}</td>
