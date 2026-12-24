@@ -68,6 +68,58 @@ def test_status_json_out_matches_json_from_one_run(mixed_repo, capsys, tmp_path)
     assert json.loads(target.read_text(encoding="utf-8")) == json.loads(plain_json)
 
 
+@pytest.fixture
+def repo_with_understanders(mixed_repo, capsys):
+    args = ("-C", str(mixed_repo.root))
+    assert run(capsys, *args, "mark", "src/ai.py", "--score", "1", "--who", "Dana Lee")[0] == 0
+    assert run(capsys, *args, "mark", "src/bot.py", "--score", "1", "--who", "dev@example.com")[0] == 0
+    assert run(capsys, *args, "mark", "src/ai.py", "--score", "1", "--method", "review", "--who", "Reviewer")[0] == 0
+    return args
+
+
+def test_status_author_filters_text_and_json_by_ledger_identity(repo_with_understanders, capsys, tmp_path):
+    args = (*repo_with_understanders, "status")
+    target = tmp_path / "status.json"
+    code, out, err = run(capsys, *args, "--author", "dana lee", "--json-out", str(target))
+    assert code == 0 and not err
+    assert "src/ai.py" in out and "src/bot.py" not in out and "src/human.py" not in out
+    assert set(json.loads(target.read_text(encoding="utf-8"))["files"]) == {"src/ai.py"}
+
+    code, out, err = run(capsys, *args, "--author", "DEV@EXAMPLE.COM", "--json")
+    assert code == 0 and not err
+    filtered = json.loads(out)
+    assert set(filtered["files"]) == {"src/bot.py"}
+    assert filtered["files"]["src/bot.py"]["people"] == {"dev@example.com": 5}
+
+    plain = json.loads(run(capsys, *args, "--json")[1])
+    assert set(plain["files"]) == {"src/ai.py", "src/bot.py", "src/human.py"}
+    assert filtered["total"] == plain["total"]
+
+
+def test_status_author_filters_markdown_and_csv(repo_with_understanders, capsys):
+    args = (*repo_with_understanders, "status", "--author", "Dana Lee")
+    code, out, err = run(capsys, *args, "--markdown")
+    assert code == 0 and not err
+    assert "src/ai.py" in out and "src/bot.py" not in out
+
+    code, out, err = run(capsys, *args, "--format", "csv")
+    assert code == 0 and not err
+    assert [row[0] for row in csv.reader(out.splitlines())] == ["path", "src/ai.py"]
+
+
+@pytest.mark.parametrize("author", ["Reviewer", "unknown@example.com"])
+def test_status_author_no_match_is_empty(repo_with_understanders, capsys, author):
+    args = (*repo_with_understanders, "status", "--author", author)
+    code, out, err = run(capsys, *args)
+    assert code == 0 and not err
+    assert "No files match the author filter." in out
+    assert "src/ai.py" not in out and "src/bot.py" not in out
+
+    code, out, err = run(capsys, *args, "--json")
+    assert code == 0 and not err
+    assert json.loads(out)["files"] == {}
+
+
 @pytest.mark.parametrize(
     ("args", "expected"),
     [

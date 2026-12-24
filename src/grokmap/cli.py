@@ -119,6 +119,13 @@ def _debt_label(pct: float, ai: int) -> str:
 def cmd_status(args) -> int:
     root, cfg = _context(args)
     scan, res = _analyze(root, cfg, args.no_cache)
+    files = res.files
+    filtered = args.author is not None
+    if filtered:
+        author = args.author.strip()
+        identities = {author.casefold(), cfg.person(author).casefold()}
+        files = {p: stats for p, stats in files.items() if any(person.casefold() in identities for person in stats.people)}
+
     if args.json or args.json_out:
         from grokmap import owners
 
@@ -128,13 +135,13 @@ def cmd_status(args) -> int:
             "head": scan.head,
             "total": res.total.to_dict(),
             "critical": res.critical.to_dict() if res.critical_files else None,
-            "critical_files": sorted(res.critical_files),
+            "critical_files": sorted(p for p in res.critical_files if p in files),
             **({"shallow": True, "warning": SHALLOW_WARNING} if scan.shallow else {}),
             "excluded_files": scan.excluded,
             "skipped_files": len(scan.skipped),
             "files": {
                 p: {**s.to_dict(), **({"owners": owners.owners_for(p, owner_rules)} if owner_rules else {})}
-                for p, s in sorted(res.files.items())
+                for p, s in sorted(files.items())
             },
         }
         text = json.dumps({"schema_version": SCHEMA_VERSION, **out}, indent=2)
@@ -151,11 +158,12 @@ def cmd_status(args) -> int:
     if args.format == "csv":
         writer = csv.writer(sys.stdout)
         writer.writerow(["path", "lines", "ai_lines", "unread", "debt_pct"])
-        for p, s in sorted(res.files.items()):
+        for p, s in sorted(files.items()):
             writer.writerow([p, s.lines, s.ai, s.unread, round(s.debt_pct, 1)])
         return 0
+    rows = sorted(((p, s) for p, s in files.items() if filtered or s.debt > 0), key=lambda x: -x[1].debt)[:limit]
     if args.markdown:
-        print(_markdown_summary(root.name, scan.head, res, limit))
+        print(_markdown_summary(root.name, scan.head, res, rows, filtered))
         return 0
     t = res.total
     if scan.head is None:
@@ -186,22 +194,24 @@ def cmd_status(args) -> int:
         print(f"  Critical paths       {_debt_label(c.debt_pct, c.ai)} debt over {c.lines:,} lines")
     if t.people:
         print(f"  Understood by        {', '.join(f'{p} ({n:,})' for p, n in t.people.most_common(5))}")
-    risky = sorted(((p, s) for p, s in res.files.items() if s.debt > 0), key=lambda x: -x[1].debt)[:limit]
-    if risky:
+    if rows:
         print()
-        print(_c(ROW.format("Riskiest files", "lines", "AI", "unverified", "debt"), "1"))
-        for p, s in risky:
+        print(_c(ROW.format("Matching files" if filtered else "Riskiest files", "lines", "AI", "unverified", "debt"), "1"))
+        for p, s in rows:
             name = p if len(p) <= 52 else "…" + p[-51:]
             print(ROW.format(name, s.lines, s.ai, s.unread, f"{s.debt_pct:.0f}%"))
         print()
-        print("Pay it down: ask your coding agent to run `grokmap quiz <file>` and quiz you.")
+        if not filtered:
+            print("Pay it down: ask your coding agent to run `grokmap quiz <file>` and quiz you.")
+    elif filtered:
+        print("\nNo files match the author filter.")
     elif t.ai:
         print()
         print("Every AI-written line has been understood by someone. Nice.")
     return 0
 
 
-def _markdown_summary(name, head, res, top: int | None) -> str:
+def _markdown_summary(name, head, res, rows, filtered: bool) -> str:
     t = res.total
     from grokmap.prdiff import md_code
 
@@ -210,6 +220,8 @@ def _markdown_summary(name, head, res, top: int | None) -> str:
     lines = [f"### Grok-map · {md_code(name)} @ {md_code((head or '')[:10])}", ""]
     if not t.ai:
         lines.append("No AI-written code detected. Comprehension debt: **0%**.")
+        if filtered:
+            lines += ["", "No files match the author filter."]
         return "\n".join(lines)
     lines += [
         "| | |",
@@ -223,10 +235,12 @@ def _markdown_summary(name, head, res, top: int | None) -> str:
         lines.append(f"| Debt on critical paths | {res.critical.debt_pct:.1f}% |")
     if t.tools:
         lines.append(f"| Agents | {', '.join(f'{md_code(k)} ({v:,})' for k, v in t.tools.most_common())} |")
-    risky = sorted(((p, s) for p, s in res.files.items() if s.debt > 0), key=lambda x: -x[1].debt)[:top]
-    if risky:
-        lines += ["", "**Riskiest files**", "", "| File | AI lines | Not verified | Debt |", "|---|---:|---:|---:|"]
-        lines += [f"| {md_code(p)} | {s.ai:,} | {s.unread:,} | {s.debt_pct:.0f}% |" for p, s in risky]
+    if rows:
+        title = "Matching files" if filtered else "Riskiest files"
+        lines += ["", f"**{title}**", "", "| File | AI lines | Not verified | Debt |", "|---|---:|---:|---:|"]
+        lines += [f"| {md_code(p)} | {s.ai:,} | {s.unread:,} | {s.debt_pct:.0f}% |" for p, s in rows]
+    elif filtered:
+        lines += ["", "No files match the author filter."]
     return "\n".join(lines)
 
 
@@ -973,7 +987,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_tour)
 
     s = sub.add_parser("status", help="summary of comprehension debt and the riskiest files")
-    s.add_argument("--top", type=int, default=10, help="max riskiest files to show (0 for all, default: 10)")
+    s.add_argument("--top", type=int, default=10, help="max files to show in text or Markdown (0 for all, default: 10)")
+    s.add_argument("--author", metavar="NAME_OR_EMAIL", help="only list files this person understands")
     s.add_argument("--json", action="store_true", help="machine-readable output")
     s.add_argument("--markdown", action="store_true", help="markdown summary (for PR comments and CI job summaries)")
     s.add_argument("--format", choices=("text", "csv"), default="text", help="output format (default: text)")

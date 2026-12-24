@@ -224,7 +224,7 @@ Commit `.grokmap/ledger.jsonl` so your whole team shares one map. It's one JSON 
 | Command | What it does |
 |---|---|
 | `grokmap tour` | A first look at any repository in one command: how much AI wrote, how much anyone understands, where to start, and a quiz to try. Writes nothing. |
-| `grokmap status` | Debt, AI share, who understands what, riskiest files. `--json` and `--markdown` for scripts and PR comments. |
+| `grokmap status [--author NAME_OR_EMAIL]` | Debt, AI share, who understands what, riskiest files. `--author` filters the file list by who understands the code. `--json` and `--markdown` for scripts and PR comments. |
 | `grokmap report [-o file] [--open]` | Self-contained HTML heatmap: a zoomable treemap, hover details, filterable file table, light and dark themes. |
 | `grokmap quiz [paths] [--uncommitted \| --staged \| --diff main]` | A quiz brief for your agent: the exact lines you haven't shown you understand, plus grading rules. `--level hard` for tougher questions and stricter grading. |
 | `grokmap mark <files…> --score 0.8 [--method quiz\|explain\|review\|pair]` | Record understanding. `quiz` and `explain` are graded; `review` (they read it) always counts as skimmed; `pair` means you worked through the code together. `path:10-40` or `--lines` for line ranges, folders expand to their files. |
@@ -243,6 +243,8 @@ Commit `.grokmap/ledger.jsonl` so your whole team shares one map. It's one JSON 
 | `grokmap progress` | Lines you and the team checked this week, your streak, and how much of today's AI code was understood at the end of each past week. `--json` for scripts. |
 | `grokmap config` | Show the settings; `grokmap config set pass_score 0.8` (or `decay_days`, `max_debt`) changes one in `.grokmap.toml`. |
 | `grokmap mcp` | Runs the MCP server over stdio (needs `grokmap[mcp]`). |
+
+For example, `grokmap status --author dana@example.com` lists files where Dana has shown understanding of at least one current AI-written line. The filter matches the recorded name or email case-insensitively. In pseudonymous mode, it uses the same lowercase spelling as the ledger’s pseudonym generator. Summary totals still describe the whole repository.
 
 ## In CI
 
