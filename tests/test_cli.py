@@ -44,6 +44,46 @@ def test_status_top_limit_and_unlimited(mixed_repo, capsys):
     assert code == 2 and "--top" in err
 
 
+def test_status_sort_modes(repo, capsys):
+    from conftest import CLAUDE_TRAILER
+
+    # Three files with distinct orderings across debt, lines, ai, and name:
+    # - src/a_big.py:  22 lines (20 human + 2 AI), debt 2.0
+    # - src/z_ai.py:   10 lines (10 AI, reviewed -> skimmed), debt 5.0
+    # - src/m_debt.py:  7 lines (7 AI, unread), debt 7.0
+    repo.write("src/a_big.py", "\n".join(f"h{i} = {i}" for i in range(20)) + "\n")
+    repo.commit("human baseline")
+    repo.write("src/a_big.py", "\n".join(f"h{i} = {i}" for i in range(20)) + "\na1 = 1\na2 = 2\n")
+    repo.write("src/z_ai.py", "\n".join(f"z{i} = {i}" for i in range(10)) + "\n")
+    repo.write("src/m_debt.py", "\n".join(f"m{i} = {i}" for i in range(7)) + "\n")
+    repo.commit("add ai code" + CLAUDE_TRAILER)
+
+    root = str(repo.root)
+    assert run(capsys, "-C", root, "mark", "src/z_ai.py", "--score", "0.5", "--method", "review", "--who", "Dev")[0] == 0
+
+    def listed_order(output: str) -> list[str]:
+        return re.findall(r"src/(?:a_big|m_debt|z_ai)\.py", output)
+
+    expected = {
+        "debt": ["src/m_debt.py", "src/z_ai.py", "src/a_big.py"],
+        "lines": ["src/a_big.py", "src/z_ai.py", "src/m_debt.py"],
+        "ai": ["src/z_ai.py", "src/m_debt.py", "src/a_big.py"],
+        "name": ["src/a_big.py", "src/m_debt.py", "src/z_ai.py"],
+    }
+    for mode, want in expected.items():
+        code, out, err = run(capsys, "-C", root, "status", "--sort", mode)
+        assert code == 0 and not err
+        assert listed_order(out) == want
+
+        code, md, err = run(capsys, "-C", root, "status", "--sort", mode, "--markdown")
+        assert code == 0 and not err
+        assert listed_order(md) == want
+
+    # Default matches --sort debt.
+    code, default_out, _ = run(capsys, "-C", root, "status")
+    assert code == 0 and listed_order(default_out) == expected["debt"]
+
+
 def test_status_csv(mixed_repo, capsys):
     root = str(mixed_repo.root)
     _, out, _ = run(capsys, "-C", root, "status", "--json")
