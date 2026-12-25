@@ -4,6 +4,7 @@
 
 ### Added
 
+- `grokmap status --author NAME_OR_EMAIL` filters file lists by recorded understanding.
 - `Report:` add clickable column sorting to the HTML report file table
 - `Report:` add a 'Copy Markdown summary' button to the HTML report
 - `grokmap badge` accepts `-o FILE` / `--out FILE` to write the SVG badge or JSON endpoint to a chosen path.
