@@ -375,6 +375,16 @@ def set_value(root: Path, key: str, raw: str) -> tuple[Path, float | int]:
     return path, value
 
 
+def reset_value(root: Path, key: str) -> tuple[Path, float | int]:
+    """Restore a scalar setting (pass_score, decay_days, max_debt) in `.grokmap.toml` to its default."""
+    if key not in SETTABLE:
+        raise ValueError(f"can't reset {key}; resettable: {', '.join(SETTABLE)}")
+    value = getattr(Config(), key)
+    path = _editable_config(root, key)
+    _write_key(path, path.read_text(encoding="utf-8"), key, f"{key} = {value}", False)
+    return path, value
+
+
 def config_source(root: Path) -> str | None:
     if (root / ".grokmap.toml").exists():
         return ".grokmap.toml"

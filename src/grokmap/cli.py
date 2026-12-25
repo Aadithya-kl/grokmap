@@ -600,7 +600,7 @@ def cmd_critical(args) -> int:
 
 
 def cmd_config(args) -> int:
-    from grokmap.config import SETTABLE, config_source, set_value
+    from grokmap.config import SETTABLE, config_source, reset_value, set_value
 
     root = gitutil.repo_root(Path(args.repo or ".").resolve())
     if args.action == "set":
@@ -613,6 +613,17 @@ def cmd_config(args) -> int:
             print(f"grokmap config: {exc}", file=sys.stderr)
             return 2
         print(f"grokmap: {args.values[0]} = {value} in {path.name}; commit it so your team uses it too")
+        return 0
+    if args.action == "reset":
+        if len(args.values) != 1:
+            print(f"usage: grokmap config reset KEY   (KEY: {', '.join(SETTABLE)})", file=sys.stderr)
+            return 2
+        try:
+            path, value = reset_value(root, args.values[0])
+        except ValueError as exc:
+            print(f"grokmap config: {exc}", file=sys.stderr)
+            return 2
+        print(f"grokmap: {args.values[0]} = {value} (default) in {path.name}; commit it so your team uses it too")
         return 0
     cfg = load_config(root)
     data = {
@@ -1099,8 +1110,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_critical)
 
     s = sub.add_parser("config", help="show the Grok-map settings, or change one: config set pass_score 0.8")
-    s.add_argument("action", nargs="?", choices=["show", "set"], default="show")
-    s.add_argument("values", nargs="*", help="for set: KEY VALUE")
+    s.add_argument("action", nargs="?", choices=["show", "set", "reset"], default="show")
+    s.add_argument("values", nargs="*", help="for set: KEY VALUE; for reset: KEY")
     s.add_argument("--json", action="store_true")
     s.set_defaults(func=cmd_config)
 

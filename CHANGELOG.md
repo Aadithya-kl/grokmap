@@ -4,6 +4,7 @@
 
 ### Added
 
+- `grokmap config reset KEY` restores a scalar setting (`pass_score`, `decay_days`, or `max_debt`) to its default value.
 - `grokmap status --author NAME_OR_EMAIL` filters file lists by recorded understanding.
 - `Report:` add clickable column sorting to the HTML report file table
 - `Report:` add a 'Copy Markdown summary' button to the HTML report
