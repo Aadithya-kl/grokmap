@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from conftest import CLAUDE_TRAILER
 
 from grokmap.cli import main
-from grokmap.config import load_config
+from grokmap.config import Config, load_config
 from grokmap.ledger import ledger_path, load_ledger
 from grokmap.progress import progress, week_start
 from grokmap.scan import scan_repo
@@ -57,6 +57,36 @@ def test_config_set_and_show(mixed_repo, capsys):
     assert main(["-C", str(root), "config", "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
     assert data["source"] == ".grokmap.toml" and data["pass_score"] == 0.8 and data["decay_days"] == 90
+
+
+def test_config_reset(mixed_repo, capsys):
+    root = mixed_repo.root
+    defaults = Config()
+
+    assert main(["-C", str(root), "config", "set", "pass_score", "0.9"]) == 0
+    assert main(["-C", str(root), "config", "set", "decay_days", "30"]) == 0
+    assert main(["-C", str(root), "config", "set", "max_debt", "15"]) == 0
+    capsys.readouterr()
+
+    # Resetting one key restores its default without clobbering other overrides.
+    assert main(["-C", str(root), "config", "reset", "pass_score"]) == 0
+    out = capsys.readouterr().out
+    assert f"pass_score = {defaults.pass_score}" in out
+    cfg = load_config(root)
+    assert cfg.pass_score == defaults.pass_score
+    assert cfg.decay_days == 30
+    assert cfg.max_debt == 15.0
+
+    assert main(["-C", str(root), "config", "reset", "decay_days"]) == 0
+    assert main(["-C", str(root), "config", "reset", "max_debt"]) == 0
+    capsys.readouterr()
+    raw = tomllib.loads((root / ".grokmap.toml").read_text())["grokmap"]
+    assert raw["pass_score"] == defaults.pass_score
+    assert raw["decay_days"] == defaults.decay_days
+    assert raw["max_debt"] == defaults.max_debt
+
+    for bad in ([], ["pass_score", "0.7"], ["ai_patterns"], ["unknown_key"]):
+        assert main(["-C", str(root), "config", "reset", *bad]) == 2
 
 
 def test_critical_paths_status_and_quiz(mixed_repo, capsys):
