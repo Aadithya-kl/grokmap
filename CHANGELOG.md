@@ -4,6 +4,7 @@
 
 ### Added
 
+- `grokmap status --sort {debt,lines,ai,name}` sorts the file list by debt (default), lines, AI lines, or path name.
 - `grokmap status --author NAME_OR_EMAIL` filters file lists by recorded understanding.
 - `Report:` add clickable column sorting to the HTML report file table
 - `Report:` add a 'Copy Markdown summary' button to the HTML report
