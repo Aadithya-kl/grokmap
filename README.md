@@ -318,6 +318,23 @@ jobs:
   `[![comprehension debt](https://raw.githubusercontent.com/OWNER/REPO/grokmap-badge/grokmap-badge.svg)](https://github.com/Aadithya-kl/grokmap)`
 - **Mondays:** a digest comment on a "Grok-map weekly digest" issue: new AI code, what the team checked, the trend, and what's still unverified. Close the issue to stop it.
 
+### Troubleshooting FAQ
+
+- **Why does `grokmap` warn about a shallow clone in CI?**
+  GitHub Actions defaults to `fetch-depth: 1`, which stops `git blame` at the latest commit so authorship is incomplete. Use full history in `actions/checkout`:
+  ```yaml
+  - uses: actions/checkout@v7
+    with:
+      fetch-depth: 0
+  ```
+- **How are git submodules and binary files handled?**
+  Grok-map only scans tracked text source files in the repository itself; binary files and git submodule contents are not blamed line-by-line. Run `grokmap` inside a submodule directory if you want to measure it separately.
+- **How do I exclude vendor or generated folders?**
+  Add ignore patterns in `.grokmap.toml` with the CLI:
+  ```bash
+  grokmap ignore "vendor/**" "dist/**" "*.generated.*"
+  ```
+
 ## Pre-commit hook
 
 Add `grokmap` to your `.pre-commit-config.yaml` to run `grokmap check` automatically:
