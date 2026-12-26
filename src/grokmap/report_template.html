@@ -45,6 +45,7 @@ header { display: flex; align-items: baseline; justify-content: space-between; g
 .meta { color: var(--ink-2); font-size: 13px; }
 button.theme { background: var(--surface); color: var(--ink); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
 button.copy-summary-button { background: var(--surface); color: var(--ink); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+button.export-csv-button { background: var(--surface); color: var(--ink); border: 1px solid var(--ring); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; margin-left: auto; }
 .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 20px; }
 .card h2 { margin: 0 0 4px; font-size: 16px; font-weight: 650; }
 .card .sub { margin: 0 0 16px; color: var(--ink-2); font-size: 13px; }
@@ -162,7 +163,7 @@ footer code { font-size: 12px; }
   <section class="card">
     <h2>Riskiest files</h2>
     <p class="sub">Sorted by debt lines: AI-written lines nobody has shown they understand (fading and skimmed count half).</p>
-    <div class="tools"><input id="q" type="search" placeholder="Filter files..." aria-label="Filter files by path"><label><input type="checkbox" id="all"> show all files</label></div>
+    <div class="tools"><input id="q" type="search" placeholder="Filter files..." aria-label="Filter files by path"><label><input type="checkbox" id="all"> show all files</label><button class="export-csv-button" id="export-csv" type="button">Export CSV</button></div>
     <div style="overflow-x:auto"><table id="files">
       <thead>
         <tr>
@@ -557,6 +558,28 @@ function drawSide() {
 }
 $("q").addEventListener("input", drawFiles);
 $("all").addEventListener("change", drawFiles);
+function csvCell(v) {
+  const s = String(v);
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+function exportCsv() {
+  const lines = ["path,lines,ai,unread,debt_pct"];
+  for (const f of DATA.files) {
+    const aiN = fileAILines(f);
+    const debtPct = f.n ? (100 * f.d / f.n).toFixed(1) : "0.0";
+    lines.push([f.p, f.n, aiN, f.x, debtPct].map(csvCell).join(","));
+  }
+  const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "grokmap-report.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+$("export-csv").addEventListener("click", exportCsv);
 $("foot").innerHTML = `How this is measured: each meaningful line at HEAD is traced with <code>git blame</code> to the commit that wrote it. Commits carrying an AI agent's marker (for example a <code>Co-Authored-By: Claude</code> trailer, a Copilot or Cursor bot author) count as AI-written. A line counts as understood when someone passed a <code>grokmap quiz</code> on it; if the line changes later, it needs understanding again. Understanding older than the decay window counts as fading. Debt = unverified lines + half of skimmed and fading lines, divided by all lines. <br>Made with <a href="https://github.com/Aadithya-kl/grokmap">Grok-map</a> <a href="https://github.com/Aadithya-kl/grokmap/releases/tag/v${esc(DATA.version || "")}">${esc(DATA.version || "")}</a>${DATA.home ? ` · <a href="${esc(DATA.home)}">Home</a>` : ""}.`;
 
 // ---------- trend ----------
