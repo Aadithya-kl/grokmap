@@ -198,6 +198,38 @@ Search **Grok-map** in the Extensions panel and click **Install**, or run `code 
 [![Open VSX](https://img.shields.io/open-vsx/v/aadithya-kl/grokmap?label=Open%20VSX&color=a60ee5)](https://open-vsx.org/extension/aadithya-kl/grokmap)
 [![Open VSX downloads](https://img.shields.io/open-vsx/dt/aadithya-kl/grokmap?label=downloads&color=a60ee5)](https://open-vsx.org/extension/aadithya-kl/grokmap)
 
+#### VS Code commands
+
+All commands live under the **Grok-map** category in the Command Palette:
+
+| Command | Title |
+|---|---|
+| grokmap.openPanel | Open panel |
+| grokmap.openPanelInEditor | Open in editor tab |
+| grokmap.chooseRepo | Switch repository… |
+| grokmap.closeRepo | Close repository |
+| grokmap.refreshPanel | Refresh panel |
+| grokmap.quizNobodyChecked | Quiz me on code nobody verified |
+| grokmap.installCli | Install the Grok-map command-line tool |
+| grokmap.welcome | Get started |
+| grokmap.quiz | Quiz me on this file |
+| grokmap.quizBrief | Copy a quiz brief for my AI assistant |
+| grokmap.who | Who understands this file? |
+| grokmap.toggle | Toggle gutter colours |
+| grokmap.refresh | Refresh gutter |
+
+#### VS Code settings
+
+| Setting | Default | Description |
+|---|---|---|
+| grokmap.enabled | 	rue | Show Grok-map colours in the gutter. |
+| grokmap.command | grokmap | Command that runs Grok-map (e.g. uvx grokmap or a full path). Set in user settings (machine scope). |
+| grokmap.tintLines | alse | Also tint the background of AI-written lines, not just the gutter. |
+| grokmap.statusBar | 	rue | Show the file's comprehension debt in the status bar. |
+| grokmap.language | uto | Language for the panel, quizzes and gutter (uto follows VS Code). Supports en, zh-cn, zh-tw, ja, ko, es, pt-br, de, r, 
+u, hi, 	a, i, 	r, pl, 
+l, it. |
+
 ### Neovim
 
 [grokmap.nvim](editors/nvim) colours the sign column the same way, with `:GrokmapHover` (who wrote this line, who understands it), `:GrokmapQuiz`, and a statusline component. See [its README](editors/nvim/README.md) for lazy.nvim setup.
