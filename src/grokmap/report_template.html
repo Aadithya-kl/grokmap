@@ -112,6 +112,66 @@ footer code { font-size: 12px; }
 .note { margin-top: 4px; font-size: 13px; color: var(--ink-2); }
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr 1fr; } .hero .main { grid-column: 1 / -1; } .grid2 { grid-template-columns: 1fr; } #treemap { height: 420px; } }
 @media (forced-colors: active) { .cell { border: 1px solid CanvasText; } }
+@media print {
+  @page { margin: 12mm; }
+  html, body { background: #ffffff !important; color: #191919 !important; }
+  :root[data-theme="dark"] .viz-root,
+  :root:where(:not([data-theme="light"])) .viz-root,
+  .viz-root {
+    color-scheme: light !important;
+    --page: #ffffff; --surface: #ffffff; --ink: #191919; --ink-2: #555555;
+    --grid: #dcdcdc; --axis: #999999; --ring: rgba(0, 0, 0, 0.18);
+    --human: #c9ced6; --understood: #0aac23; --fading: #fbb315; --skimmed: #f18a59; --unread: #dc3c3d;
+    --d0: #fbe9e7; --d1: #f7c4bd; --d2: #ee8f84; --d3: #c8302f; --d4: #a31d22;
+    --d-none: #e6e9ee; --d-ok: #cdeed3; --accent: #257de0;
+    background: #ffffff;
+    color: #191919;
+    min-height: auto;
+    padding: 0;
+  }
+  :root[data-theme="dark"] .t1, :root:where(:not([data-theme="light"])) .t1 { --c: #257de0; }
+  :root[data-theme="dark"] .t2, :root:where(:not([data-theme="light"])) .t2 { --c: #f47230; }
+  :root[data-theme="dark"] .t3, :root:where(:not([data-theme="light"])) .t3 { --c: #00b894; }
+  :root[data-theme="dark"] .t4, :root:where(:not([data-theme="light"])) .t4 { --c: #f2a600; }
+  :root[data-theme="dark"] .t5, :root:where(:not([data-theme="light"])) .t5 { --c: #ee7fac; }
+  :root[data-theme="dark"] .t6, :root:where(:not([data-theme="light"])) .t6 { --c: #6a4ce2; }
+
+  /* Hide interactive-only controls without hiding sortable table header labels */
+  button.theme, button.copy-summary-button, .tools, #tip { display: none !important; }
+  .crumbs button { color: var(--ink-2); }
+  #files thead .clickable-thead { cursor: default; }
+
+  /* Keep bar, swatch, and treemap colors visible in PDF exports */
+  .bar span, .mini span, .sw, .scale .steps i, .cell, #trend svg {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .cell { color: #191919 !important; }
+  .cell[style*="--d3"], .cell[style*="--d4"] { color: #ffffff !important; }
+
+  /* Fit layout cleanly on paper without horizontal clipping */
+  .wrap { max-width: none; gap: 12px; }
+  .card { padding: 14px; border-color: #d0d0d0; break-inside: avoid; page-break-inside: avoid; }
+  .card:has(#files) { break-inside: auto; page-break-inside: auto; }
+  .hero { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; break-inside: avoid; page-break-inside: avoid; }
+  .hero .main { grid-column: 1 / -1; }
+  .hero .big { font-size: 40px; }
+  .tile .v { font-size: 22px; }
+  .grid2 { grid-template-columns: 1fr; gap: 12px; }
+  .grid2 > .card, .card > div:has(table) { overflow: visible !important; }
+
+  /* Keep tables readable and avoid splitting rows across pages */
+  table { font-size: 11px; }
+  th, td { padding: 5px 6px; }
+  th { white-space: normal; }
+  td.path { min-width: 0; font-size: 10.5px; }
+  .mini { width: 72px; }
+  .pill { font-size: 10px; padding: 1px 5px; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  h2, .card .sub { break-after: avoid; page-break-after: avoid; }
+  a { color: inherit; text-decoration: none; }
+}
 </style>
 </head>
 <body>
