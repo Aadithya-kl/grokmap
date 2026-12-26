@@ -459,6 +459,25 @@ function focusable(el, n, open) {
   el.addEventListener("focus", () => { const b = el.getBoundingClientRect(); showTip({ clientX: b.left + 8, clientY: b.bottom }, nodeTip(n)); });
   el.addEventListener("blur", hideTip);
   if (open) el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  el.addEventListener("keydown", e => {
+    if (e.key === "Backspace" || e.key === "Escape") {
+      if (trail.length > 1) {
+        e.preventDefault();
+        hideTip();
+        trail.pop();
+        current = trail[trail.length - 1];
+        drawAll();
+      }
+      return;
+    }
+    const step = (e.key === "ArrowRight" || e.key === "ArrowDown") ? 1 : (e.key === "ArrowLeft" || e.key === "ArrowUp") ? -1 : 0;
+    if (!step) return;
+    const items = [...$("treemap").querySelectorAll(".cell[tabindex='0'], .frame .lbl[tabindex='0']")];
+    const idx = items.indexOf(el);
+    if (idx === -1) return;
+    e.preventDefault();
+    items[(idx + step + items.length) % items.length].focus();
+  });
 }
 // a tap elsewhere closes a tooltip opened by a tap
 document.addEventListener("pointerdown", e => { if (!e.target.closest(".cell, .frame .lbl, #bar span")) hideTip(); });
