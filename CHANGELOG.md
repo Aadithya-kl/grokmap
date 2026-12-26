@@ -4,6 +4,7 @@
 
 ### Added
 
+- `grokmap tour --json` prints the tour's totals and the files to start with as JSON, including `schema_version`. It still writes nothing.
 - `grokmap config reset KEY` restores a scalar setting (`pass_score`, `decay_days`, or `max_debt`) to its default value.
 - `grokmap status --sort {debt,lines,ai,name}` sorts the file list by debt (default), lines, AI lines, or path name.
 - `grokmap status --author NAME_OR_EMAIL` filters file lists by recorded understanding.

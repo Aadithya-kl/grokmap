@@ -799,7 +799,11 @@ def cmd_tour(args) -> int:
     from grokmap import tour
 
     root, cfg = _context(args)
-    print(tour.run(root, cfg, progress=_progress, color=_c))
+    if args.json:
+        data = tour.run_json(root, cfg, progress=_progress)
+        print(json.dumps({"schema_version": SCHEMA_VERSION, **data}, indent=2))
+    else:
+        print(tour.run(root, cfg, progress=_progress, color=_c))
     return 0
 
 
@@ -1004,6 +1008,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("tour", help="a first look at any repository: no setup, writes nothing")
+    s.add_argument("--json", action="store_true", help="machine-readable output")
     s.set_defaults(func=cmd_tour)
 
     s = sub.add_parser("status", help="summary of comprehension debt and the riskiest files")

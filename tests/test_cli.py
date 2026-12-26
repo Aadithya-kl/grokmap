@@ -431,3 +431,29 @@ def test_doctor_not_a_repo(tmp_path, capsys):
     code, out, err = run(capsys, "-C", str(tmp_path), "doctor")
     assert code == 1
     assert "not a git repository" in out
+
+
+def test_tour_json_lists_totals_and_where_to_start_without_writing(mixed_repo, capsys):
+    root = mixed_repo.root
+
+    def worktree():
+        return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if ".git" not in p.relative_to(root).parts)
+
+    before = worktree()
+    code, out, _ = run(capsys, "-C", str(root), "tour", "--json")
+    data = json.loads(out)
+    assert code == 0 and data["schema_version"] == 1 and data["repo"] == root.name and data["head"]
+    assert data["shallow"] is False
+    status = json.loads(run(capsys, "-C", str(root), "status", "--json", "--no-cache")[1])
+    assert data["total"] == status["total"]
+    first = data["start_with"][0]
+    assert first == {"path": "src/ai.py", "unread": status["files"]["src/ai.py"]["unread"], "critical": False, "owners": []}
+    assert worktree() == before
+
+
+def test_tour_json_on_a_repo_without_ai_code_has_nowhere_to_start(repo, capsys):
+    repo.write("a.py", "x = 1\n")
+    repo.commit("human")
+    code, out, _ = run(capsys, "-C", str(repo.root), "tour", "--json")
+    data = json.loads(out)
+    assert code == 0 and data["total"]["ai"] == 0 and data["start_with"] == []

@@ -255,7 +255,7 @@ Commit `.grokmap/ledger.jsonl` so your whole team shares one map. It's one JSON 
 
 | Command | What it does |
 |---|---|
-| `grokmap tour` | A first look at any repository in one command: how much AI wrote, how much anyone understands, where to start, and a quiz to try. Writes nothing. |
+| `grokmap tour` | A first look at any repository in one command: how much AI wrote, how much anyone understands, where to start, and a quiz to try. Writes nothing. `--json` for scripts. |
 | `grokmap status [--author NAME_OR_EMAIL]` | Debt, AI share, who understands what, riskiest files. `--author` filters the file list by who understands the code. `--json` and `--markdown` for scripts and PR comments. |
 | `grokmap report [-o file] [--open]` | Self-contained HTML heatmap: a zoomable treemap, hover details, filterable file table, light and dark themes. |
 | `grokmap quiz [paths] [--uncommitted \| --staged \| --diff main]` | A quiz brief for your agent: the exact lines you haven't shown you understand, plus grading rules. `--level hard` for tougher questions and stricter grading. |

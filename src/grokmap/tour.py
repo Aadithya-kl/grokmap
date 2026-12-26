@@ -102,9 +102,37 @@ def render(root: Path, cfg: Config, res: Result, head: str | None, shallow: bool
     return "\n".join(out)
 
 
-def run(root: Path, cfg: Config, progress=None, color=lambda t, c: t) -> str:
+def to_json(root: Path, cfg: Config, res: Result, head: str | None, shallow: bool) -> dict:
+    """The same facts as `render`, with the shape `grokmap status --json` uses for totals."""
+    owner_rules = owners.rules(root, cfg)
+    return {
+        "repo": root.name,
+        "head": head,
+        "shallow": shallow,
+        "total": res.total.to_dict(),
+        "start_with": [
+            {
+                "path": p,
+                "unread": res.files[p].unread,
+                "critical": p in res.critical_files,
+                "owners": owners.owners_for(p, owner_rules),
+            }
+            for p in riskiest(res)
+        ],
+    }
+
+
+def _load(root: Path, cfg: Config, progress) -> tuple[Result, str | None, bool]:
     uses_grokmap = (root / STATE_DIR).is_dir()
     scan = scan_repo(root, cfg, use_cache=uses_grokmap, progress=progress)
     res = evaluate(scan, load_ledger(root), cfg)
     shallow = gitutil.run_git(["rev-parse", "--is-shallow-repository"], root, check=False).strip() == "true"
-    return render(root, cfg, res, scan.head, shallow, color)
+    return res, scan.head, shallow
+
+
+def run(root: Path, cfg: Config, progress=None, color=lambda t, c: t) -> str:
+    return render(root, cfg, *_load(root, cfg, progress), color)
+
+
+def run_json(root: Path, cfg: Config, progress=None) -> dict:
+    return to_json(root, cfg, *_load(root, cfg, progress))
