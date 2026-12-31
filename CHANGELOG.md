@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- **CLI:** `grokmap init -y` / `--yes` accepts safe defaults without interactive prompts for scripts and CI (#104).
 - Docs: add minimal copy-pasteable PR-only GitHub Actions workflow under `## In CI` in `README.md`.
 
 ### Added

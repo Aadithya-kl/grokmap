@@ -266,7 +266,7 @@ Commit `.grokmap/ledger.jsonl` so your whole team shares one map. It's one JSON 
 | `grokmap digest [--days 7]` | What changed this week: new AI-written code, what the team checked, the understood-% trend, and what's still unverified (with owners). Markdown for a team update. |
 | `grokmap check [--max-debt 40] [--critical]` | Exits 1 above the limit. For CI. On a shallow clone it exits 2 instead of guessing (`--allow-shallow` to check anyway; `diff --max-unread` and `badge` do the same). |
 | `grokmap badge` | An SVG badge for your README: ![comprehension debt badge](docs/badge-example.svg) (`--json` for a shields.io endpoint). |
-| `grokmap init [--ci]` | Adds config, ledger and `.gitattributes`; `--ci` also adds a GitHub workflow (PR comments, badge, weekly digest). |
+| `grokmap init [-y/--yes] [--ci]` | Adds config, ledger and `.gitattributes`; `-y/--yes` accepts safe defaults without prompts (scripts/CI), `--ci` also adds a GitHub workflow (PR comments, badge, weekly digest). |
 | `grokmap lines FILE` | Per-line states for one file, as an editor sees it (`--json`, `--stdin` for unsaved text). Used by the VS Code extension. |
 | `grokmap hook install` | Pre-push reminder when you push AI-written lines nobody has verified (`--block` to stop the push instead). |
 | `grokmap hook install --trailer` | Adds `Assisted-by: <agent>` to commits your coding agent makes (Claude Code is detected automatically; for others set `GROKMAP_AGENT`), so detection never misses them. Never blocks a commit. |
