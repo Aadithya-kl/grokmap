@@ -306,6 +306,20 @@ def test_init(repo, capsys):
     assert (repo.root / ".gitattributes").read_text().count("merge=union") == 1
 
 
+@pytest.mark.parametrize("flag", ["--yes", "-y"])
+def test_init_yes_non_interactive(repo, capsys, flag):
+    """--yes / -y initializes a repo with safe defaults and no prompts."""
+    repo.write("a.py", "x = 1\n")
+    repo.commit("init")
+    assert run(capsys, "-C", str(repo.root), "init", flag)[0] == 0
+    assert (repo.root / ".grokmap.toml").exists()
+    assert "merge=union" in (repo.root / ".gitattributes").read_text()
+    # Idempotent on a second run, including with --ci.
+    assert run(capsys, "-C", str(repo.root), "init", flag, "--ci")[0] == 0
+    assert (repo.root / ".github/workflows/grokmap.yml").exists()
+    assert (repo.root / ".gitattributes").read_text().count("merge=union") == 1
+
+
 @pytest.mark.parametrize(
     "shell,marker",
     [("bash", "complete -F"), ("zsh", "compdef"), ("fish", "complete -c grokmap")],

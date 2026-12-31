@@ -1180,6 +1180,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.set_defaults(func=cmd_mcp)
 
     s = sub.add_parser("init", help="add config, ledger and .gitattributes to this repo")
+    s.add_argument(
+        "-y", "--yes", action="store_true",
+        help="accept safe defaults without interactive prompts (for scripts and CI)",
+    )
     s.add_argument("--ci", action="store_true", help="also add .github/workflows/grokmap.yml")
     s.add_argument("--force", action="store_true", help="with --ci: replace an existing grokmap workflow")
     s.set_defaults(func=cmd_init)
