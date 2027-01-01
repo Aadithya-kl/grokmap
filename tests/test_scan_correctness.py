@@ -8,6 +8,27 @@ from conftest import CLAUDE_TRAILER
 
 from grokmap.cli import main
 from grokmap.config import Config, ConfigError, load_config
+from grokmap.scan import scan_repo
+
+
+def test_partial_scan_checks_text_only_for_the_files_it_was_given(repo):
+    repo.write("src/ok.py", "def ok():\n    return 1\n")
+    repo.commit("human change")
+    (repo.root / "src" / "blob.bin").write_bytes(b"\x00\x01\x02binary\n")
+    repo.commit("binary")
+    whole = scan_repo(repo.root, Config(), use_cache=False)
+    assert set(whole.files) == {"src/ok.py"} and whole.skipped == ["src/blob.bin"]
+    part = scan_repo(repo.root, Config(), use_cache=False, only={"src/ok.py"})
+    assert set(part.files) == {"src/ok.py"}
+    binary = scan_repo(repo.root, Config(), use_cache=False, only={"src/blob.bin"})
+    assert binary.files == {} and binary.skipped == ["src/blob.bin"]
+
+
+def test_partial_scan_handles_a_path_that_looks_like_a_glob(repo):
+    repo.write("src/[id].py", "def x():\n    return 1\n")
+    repo.commit("odd name")
+    scan = scan_repo(repo.root, Config(), use_cache=False, only={"src/[id].py"})
+    assert set(scan.files) == {"src/[id].py"}
 
 
 @pytest.mark.parametrize(

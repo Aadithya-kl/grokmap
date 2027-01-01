@@ -12,7 +12,7 @@ from grokmap.config import Config, parse_score
 from grokmap.detect import check_person
 from grokmap.ledger import Record, append_records, load_ledger
 from grokmap.scan import FileScan, Line, Scan, keyed_lines, parse_blame
-from grokmap.score import UNDERSTOOD, Matcher, _record_state, ranges
+from grokmap.score import FADING, UNDERSTOOD, Matcher, _record_state, ranges
 
 LANG = {
     ".py": "python",
@@ -108,10 +108,10 @@ def read_lines(root: Path, path: str) -> list[str]:
 
 
 def known_matcher(records: list[Record], who: str, path: str, cfg: Config, former: tuple[str, ...] = ()) -> Matcher:
-    """Matches the lines of `path` (once called one of `former`) that `who` has shown they understand."""
+    """Match this person's records, including expired passes and former file names."""
     now = datetime.now(UTC)
-    mine = [(UNDERSTOOD, r) for r in records if (r.path == path or r.path in former) and r.who == who]
-    return Matcher([(st, r) for st, r in mine if _record_state(r, cfg, now) == UNDERSTOOD])
+    mine = [(_record_state(r, cfg, now), r) for r in records if r.who == who and (r.path == path or r.path in former)]
+    return Matcher([(state, r) for state, r in mine if state in (UNDERSTOOD, FADING)])
 
 
 def build_targets(
@@ -124,7 +124,11 @@ def build_targets(
     staged: bool,
     diff_mode: bool,
     include_human: bool = False,
+    stale_only: bool = False,
 ) -> list[Target]:
+    def needs_quiz(state: str) -> bool:
+        return state == FADING if stale_only else state != UNDERSTOOD
+
     records = load_ledger(root)
     renamed = gitutil.former_paths(root, gitutil.head_sha(root))
     targets: list[Target] = []
@@ -143,10 +147,10 @@ def build_targets(
             spans = [(lo, min(hi, len(text))) for lo, hi in added]
             picked = []
             for n, h, k in keyed_lines(text, path, cfg.skip):
-                if any(lo <= n <= hi for lo, hi in spans) and known.match(h, k, None)[0] != UNDERSTOOD:
+                if any(lo <= n <= hi for lo, hi in spans) and needs_quiz(known.match(h, k, None)[0]):
                     picked.append(n)
             if picked:
-                rs = ranges(picked)
+                rs = ranges(picked, bridge_gaps=not stale_only)
                 targets.append(Target(path, rs, [], _slice(text, rs), _keys(text, rs, path, cfg.skip)))
         return targets
 
@@ -168,13 +172,13 @@ def build_targets(
         for ln in fs.lines:
             meta = scan.commits.get(ln.sha)
             tool = meta.tool if meta else None
-            if (tool or include_human) and known.match(ln.h, ln.k, meta.time if meta else None)[0] != UNDERSTOOD:
+            if (tool or include_human) and needs_quiz(known.match(ln.h, ln.k, meta.time if meta else None)[0]):
                 picked.append(ln.lineno)
                 if tool:
                     tools.add(tool)
         if picked:
             text = read_lines(root, path)
-            rs = ranges(picked)
+            rs = ranges(picked, bridge_gaps=not stale_only)
             targets.append(Target(path, rs, sorted(tools) or ["human"], _slice(text, rs), _keys(text, rs, path, cfg.skip)))
     return targets
 
@@ -313,6 +317,7 @@ def render_markdown(
     n_questions: int = 3,
     empty: str | None = None,
     level: str = "normal",
+    stale_only: bool = False,
 ) -> str:
     total = sum(len(t.lines) for t in targets)
     if not targets:
@@ -327,10 +332,11 @@ def render_markdown(
     n_q = max(n_questions, min(6, 2 + total // 80))
     if level == "hard":
         n_q = max(n_q, 4)
+    scope = "where their understanding is fading" if stale_only else "they have not yet shown they understand"
     head = [
         "# grokmap quiz brief",
         "",
-        f"Person: **{who}** · {total} lines in {len(targets)} file(s) they have not yet shown they understand.",
+        f"Person: **{who}** · {total} lines in {len(targets)} file(s) {scope}.",
     ]
     if truncated:
         head.append("_The brief was cut to keep the quiz short. Run it again afterwards to cover the rest._")

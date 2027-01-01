@@ -1,3 +1,5 @@
+import random
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from grokmap import gitutil
@@ -5,7 +7,7 @@ from grokmap.config import Config
 from grokmap.ledger import Record, append_records, load_ledger
 from grokmap.quiz import mark
 from grokmap.scan import is_meaningful, normalize, parse_blame, scan_repo
-from grokmap.score import evaluate, ranges
+from grokmap.score import _RANK, FADING, SKIMMED, UNDERSTOOD, UNREAD, Matcher, evaluate, ranges
 
 
 def test_parse_blame_handles_repeated_commits():
@@ -136,3 +138,74 @@ def test_own_config_is_not_counted(repo):
     repo.write("app.py", "print('hi')\n")
     repo.commit("setup")
     assert set(scan_repo(repo.root, Config()).files) == {"app.py"}
+
+
+def _record(who: str, at: datetime, keys: tuple[str, ...] = (), hashes: frozenset[str] = frozenset()) -> Record:
+    return Record("f.py", who, 0.9, "quiz", at, hashes, keys=keys)
+
+
+def _naive_matcher(recs: list[tuple[str, Record]], lines: list[tuple[str, str, float | None]]):
+    """The straightforward per-line scan over every record, as the reference for Matcher."""
+    left = [Counter(rec.keys) for _, rec in recs]
+    at = [rec.at.timestamp() for _, rec in recs]
+    out = []
+    for h, k, line_time in lines:
+        state, best, knowers = UNREAD, -1, set()
+        for i, (rstate, rec) in enumerate(recs):
+            if rec.keys:
+                if left[i][k] <= 0:
+                    continue
+                left[i][k] -= 1
+            elif h not in rec.hashes or line_time is None or line_time > at[i]:
+                continue
+            if rstate in (UNDERSTOOD, FADING):
+                knowers.add(rec.who)
+            if _RANK[rstate] > best:
+                best, state = _RANK[rstate], rstate
+        out.append((state, knowers))
+    return out
+
+
+def _fast_matches(recs, lines):
+    matcher = Matcher(recs)
+    return [matcher.match(*ln) for ln in lines]
+
+
+def test_matcher_agrees_with_scanning_every_record():
+    now = datetime(2026, 6, 1, tzinfo=UTC)
+    rnd = random.Random(20261231)
+    for _ in range(25):  # a small key space, so records collide and repeated keys must be counted
+        keys = [f"{i:08x}" for i in range(6)]
+        hashes = [f"{i:08x}" for i in range(4)]
+        recs = []
+        for i in range(rnd.randrange(1, 9)):
+            when = now + timedelta(days=rnd.randrange(-30, 30))
+            state = rnd.choice((UNDERSTOOD, FADING, SKIMMED, UNREAD))
+            if rnd.random() < 0.7:
+                rec = _record(f"p{i}", when, keys=tuple(rnd.choice(keys) for _ in range(rnd.randrange(1, 5))))
+            else:
+                rec = _record(f"p{i}", when, hashes=frozenset(rnd.sample(hashes, rnd.randrange(1, 4))))
+            recs.append((state, rec))
+        lines = [
+            (rnd.choice(hashes), rnd.choice(keys), rnd.choice([None, (now + timedelta(days=rnd.randrange(-30, 30))).timestamp()]))
+            for _ in range(20)
+        ]
+        assert _fast_matches(recs, lines) == _naive_matcher(recs, lines)
+
+
+def test_key_record_covers_no_more_lines_than_it_names():
+    now = datetime(2026, 6, 1, tzinfo=UTC)
+    rec = _record("Robin", now, keys=("aaaaaaaa", "aaaaaaaa", "bbbbbbbb"))
+    matcher = Matcher([(UNDERSTOOD, rec)])
+    assert matcher.match("h1", "aaaaaaaa", None)[0] == UNDERSTOOD
+    assert matcher.match("h2", "aaaaaaaa", None)[0] == UNDERSTOOD
+    assert matcher.match("h3", "aaaaaaaa", None)[0] == UNREAD
+    assert matcher.match("h4", "bbbbbbbb", None)[0] == UNDERSTOOD
+
+
+def test_legacy_record_only_covers_lines_committed_by_then():
+    now = datetime(2026, 6, 1, tzinfo=UTC)
+    rec = _record("Robin", now, hashes=frozenset({"deadbeef"}))
+    assert Matcher([(UNDERSTOOD, rec)]).match("deadbeef", "", now.timestamp())[0] == UNDERSTOOD
+    assert Matcher([(UNDERSTOOD, rec)]).match("deadbeef", "", now.timestamp() + 1)[0] == UNREAD
+    assert Matcher([(UNDERSTOOD, rec)]).match("deadbeef", "", None)[0] == UNREAD

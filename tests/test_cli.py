@@ -260,6 +260,60 @@ def test_quiz_then_mark_round_trip(mixed_repo, capsys):
     assert "dev@example.com: understands 7 of 12" in out
 
 
+def _record_fading_pass(root, spec):
+    from dataclasses import replace
+    from datetime import UTC, datetime, timedelta
+
+    from grokmap.config import Config
+    from grokmap.ledger import append_records
+    from grokmap.quiz import mark
+
+    cfg = Config()
+    # A teammate's current pass must not hide my fading lines.
+    rec = mark(root, cfg, [spec], 1, "quiz", "other@example.com", None)[0]
+    old = datetime.now(UTC) - timedelta(days=cfg.decay_days + 1)
+    append_records(root, [replace(rec, who="dev@example.com", at=old)])
+
+
+def test_quiz_stale_only_filters_before_truncation(mixed_repo, capsys):
+    root = mixed_repo.root
+    _record_fading_pass(root, "src/ai.py:4-6")
+    record = ("-C", str(root), "mark", "src/ai.py", "--score", "1")
+    # A fresh pass between two fading lines must not be bridged into the mark command.
+    assert run(capsys, *record, "--lines", "5")[0] == 0
+    assert run(capsys, *record, "--lines", "7", "--method", "review")[0] == 0
+
+    args = ("-C", str(root), "quiz")
+    code, out, _ = run(capsys, *args, "--stale-only", "--format", "json", "--max-lines", "2")
+    data = json.loads(out)
+    assert code == 0 and not data["truncated"]
+    assert [t["path"] for t in data["targets"]] == ["src/ai.py"]
+    assert data["targets"][0]["ranges"] == [[4, 4], [6, 6]]
+    assert set(data["targets"][0]["lines"]) == {"4", "6"}
+
+    _, brief, _ = run(capsys, *args, "--stale-only")
+    assert "grokmap mark src/ai.py --lines 4,6" in brief
+    assert "negative radius" in brief and "if r < 0" not in brief and "circumference" not in brief
+    _, normal, _ = run(capsys, *args)
+    assert "circumference" in normal and "negative radius" in normal
+
+    assert run(capsys, *record, "--lines", "4,6")[0] == 0
+    code, out, _ = run(capsys, *args, "--stale-only", "--format", "json")
+    data = json.loads(out)
+    assert code == 0 and data["targets"] == []
+    assert "fading" in data["nothing_reason"]
+
+
+def test_quiz_stale_only_scopes_diff_to_expired_passes(mixed_repo, capsys):
+    root = mixed_repo.root
+    _record_fading_pass(root, "src/bot.py:2")
+    args = ("-C", str(root), "quiz", "--diff", "HEAD~1", "--stale-only", "--format", "json")
+    code, out, _ = run(capsys, *args)
+    assert code == 0 and json.loads(out)["targets"][0]["ranges"] == [[2, 2]]
+    mixed_repo.write(".grokmap.toml", "[grokmap]\ndecay_days = 0\n")
+    assert json.loads(run(capsys, *args)[1])["targets"] == []
+
+
 def test_quiz_uncommitted_includes_new_files(mixed_repo, capsys):
     (mixed_repo.root / "src" / "new.py").write_text("def fresh():\n    return 42\n")
     code, out, _ = run(capsys, "-C", str(mixed_repo.root), "quiz", "--uncommitted")
@@ -414,6 +468,59 @@ def test_text_outputs(mixed_repo, capsys):
     assert code == 0 and "understood" in out
     code, out, _ = run(capsys, "-C", root, "config")
     assert code == 0 and "pass_score" in out and "decay_days" in out
+
+
+def test_progress_formats_match_weekly_data(mixed_repo, capsys):
+    args = ("-C", str(mixed_repo.root))
+    assert run(capsys, *args, "mark", "src/ai.py", "--score", "1", "--who", "dev@example.com")[0] == 0
+    assert run(capsys, *args, "mark", "src/bot.py", "--score", "0.5", "--method", "review", "--who", "pal@example.com")[0] == 0
+    args += ("progress", "--who", "dev@example.com", "--weeks", "3")
+    code, legacy, _ = run(capsys, *args, "--json")
+    assert code == 0
+    data = json.loads(legacy)
+    assert data["weeks"][-1]["checked"] > data["weeks"][-1]["me"] > 0
+    for flags in (("--format", "json"), ("--json", "--format", "json")):
+        code, out, err = run(capsys, *args, *flags)
+        assert code == 0 and not err and json.loads(out) == data
+
+    code, out, err = run(capsys, *args, "--format", "csv")
+    assert code == 0 and not err
+    assert len(out.splitlines()) == len(data["weeks"]) + 1 and "\r" not in out
+    rows = csv.DictReader(out.splitlines())
+    columns = ["start", "checked", "understood_lines", "me", "ai", "understood", "understood_pct"]
+    assert rows.fieldnames == columns
+    assert list(rows) == [{key: str(week[key]) for key in columns} for week in data["weeks"]]
+
+    code, out, err = run(capsys, *args, "--format", "md")
+    assert code == 0 and not err
+    lines = out.splitlines()
+    assert (
+        lines[0]
+        == "| Week starting | Team checked this week | Team understood this week | You checked this week | AI lines | Understood at week end | Understood % at week end |"
+    )
+    expected = [
+        "| " + " | ".join(str(week[key]) for key in columns[:-1]) + f" | {week['understood_pct']:.1f}% |"
+        for week in data["weeks"]
+    ]
+    assert lines[2:] == expected
+    assert run(capsys, *args) == run(capsys, *args, "--format", "text")
+
+
+def test_progress_formats_without_records(repo, capsys):
+    args = ("-C", str(repo.root), "progress", "--weeks", "2")
+    code, out, err = run(capsys, *args, "--format", "csv")
+    assert code == 0 and not err
+    rows = list(csv.DictReader(out.splitlines()))
+    assert len(rows) == 2
+    assert all(float(value) == 0 for row in rows for key, value in row.items() if key != "start")
+    code, out, err = run(capsys, *args, "--format", "md")
+    assert code == 0 and not err and len(out.splitlines()) == 4
+
+
+@pytest.mark.parametrize("fmt", ["text", "md", "csv"])
+def test_progress_conflicting_formats(mixed_repo, capsys, fmt):
+    code, out, err = run(capsys, "-C", str(mixed_repo.root), "progress", "--json", "--format", fmt)
+    assert code == 2 and not out and "--json" in err and "--format" in err
 
 
 def test_check_json(mixed_repo, capsys):

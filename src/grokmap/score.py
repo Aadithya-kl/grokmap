@@ -117,22 +117,44 @@ class Matcher:
     record of 3 lines never covers more than 3. Legacy v1 records match a bare line hash, and only
     for lines committed no later than the record (`line_time`, a Unix time; None means not
     committed), so they can't cover a copy of a line that an agent adds afterwards.
+
+    Records are looked up by the key (or hash) of the line being matched instead of scanning every
+    record for every line: a file's ledger grows with each quiz, and this keeps matching linear in
+    the lines actually covered rather than in lines times records.
     """
 
     def __init__(self, recs: list[tuple[str, Record]]):
         self.recs = recs
         self.left = [Counter(rec.keys) for _, rec in recs]
         self.at = [rec.at.timestamp() for _, rec in recs]
+        # v2 records by the context keys they cover; v1 records by the line hashes they cover.
+        # A record is listed once per distinct key/hash, so a key repeated inside one record is
+        # still counted, and decremented, only once per matched line.
+        self.by_key: dict[str, list[int]] = defaultdict(list)
+        self.by_hash: dict[str, list[int]] = defaultdict(list)
+        for i, (_, rec) in enumerate(recs):
+            if rec.keys:
+                for key in set(rec.keys):
+                    self.by_key[key].append(i)
+            else:
+                for h in rec.hashes:
+                    self.by_hash[h].append(i)
 
     def match(self, h: str, k: str, line_time: float | None) -> tuple[str, set[str]]:
         state, best, knowers = UNREAD, -1, set()
-        for i, (rstate, rec) in enumerate(self.recs):
-            if rec.keys:
-                if self.left[i][k] <= 0:
-                    continue
-                self.left[i][k] -= 1
-            elif h not in rec.hashes or line_time is None or line_time > self.at[i]:
+        for i in self.by_key.get(k, ()):
+            if self.left[i][k] <= 0:
                 continue
+            self.left[i][k] -= 1
+            rstate, rec = self.recs[i]
+            if rstate in (UNDERSTOOD, FADING):
+                knowers.add(rec.who)
+            if _RANK[rstate] > best:
+                best, state = _RANK[rstate], rstate
+        for i in self.by_hash.get(h, ()):
+            if line_time is None or line_time > self.at[i]:
+                continue
+            rstate, rec = self.recs[i]
             if rstate in (UNDERSTOOD, FADING):
                 knowers.add(rec.who)
             if _RANK[rstate] > best:
@@ -200,11 +222,12 @@ def _packages(files: dict[str, Stats], cfg: Config) -> list[Package]:
     return sorted(found.values(), key=lambda p: (p.path is None, -p.stats.debt, p.path))
 
 
-def ranges(numbers: list[int]) -> list[tuple[int, int]]:
-    """Collapse sorted line numbers into inclusive ranges, bridging gaps of up to 2 lines."""
+def ranges(numbers: list[int], *, bridge_gaps: bool = True) -> list[tuple[int, int]]:
+    """Collapse sorted line numbers into inclusive ranges, optionally bridging gaps of up to 2 lines."""
     out: list[tuple[int, int]] = []
+    max_step = 3 if bridge_gaps else 1
     for n in sorted(numbers):
-        if out and n - out[-1][1] <= 3:
+        if out and n - out[-1][1] <= max_step:
             out[-1] = (out[-1][0], n)
         else:
             out.append((n, n))

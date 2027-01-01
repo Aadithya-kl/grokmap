@@ -508,13 +508,20 @@ def cmd_quiz(args) -> int:
     except LookupError as exc:
         print(f"grokmap quiz: {exc}", file=sys.stderr)
         return 2
-    targets = build_targets(root, cfg, who, scan, paths, base, args.staged, diff_mode, include_human=args.include_human)
+    targets = build_targets(
+        root, cfg, who, scan, paths, base, args.staged, diff_mode, include_human=args.include_human, stale_only=args.stale_only
+    )
     targets, cut = truncate(targets, args.max_lines)
-    empty = None if targets else empty_reason(root, cfg, who, scan, paths, base, args.staged, diff_mode)
+    empty = None
+    if not targets:
+        if args.stale_only:
+            empty = f"No fading lines for {who} in scope."
+        else:
+            empty = empty_reason(root, cfg, who, scan, paths, base, args.staged, diff_mode)
     if args.format == "json":
         print(render_json(targets, who, cut, empty))
     else:
-        print(render_markdown(targets, who, cut, args.questions, empty, args.level))
+        print(render_markdown(targets, who, cut, args.questions, empty, args.level, stale_only=args.stale_only))
     return 0
 
 
@@ -722,12 +729,38 @@ def cmd_config(args) -> int:
 def cmd_progress(args) -> int:
     from grokmap.progress import progress
 
+    if args.json and args.format not in (None, "json"):
+        print("grokmap progress: --json conflicts with --format " + args.format, file=sys.stderr)
+        return 2
+    output_format = args.format or ("json" if args.json else "text")
     root, cfg = _context(args)
     scan = scan_repo(root, cfg, use_cache=not args.no_cache, progress=_progress)
     me = args.who or gitutil.current_user(root)
     data = progress(scan, load_ledger(root), cfg, me, weeks=args.weeks)
-    if args.json:
+    if output_format == "json":
         print(json.dumps({"schema_version": SCHEMA_VERSION, **data}, indent=2))
+        return 0
+    columns = ("start", "checked", "understood_lines", "me", "ai", "understood", "understood_pct")
+    if output_format == "csv":
+        writer = csv.writer(sys.stdout, lineterminator="\n")
+        writer.writerow(columns)
+        writer.writerows([week[key] for key in columns] for week in data["weeks"])
+        return 0
+    if output_format == "md":
+        headers = (
+            "Week starting",
+            "Team checked this week",
+            "Team understood this week",
+            "You checked this week",
+            "AI lines",
+            "Understood at week end",
+            "Understood % at week end",
+        )
+        print("| " + " | ".join(headers) + " |")
+        print("| " + " | ".join(("---",) + ("---:",) * (len(headers) - 1)) + " |")
+        for week in data["weeks"]:
+            cells = [str(week[key]) for key in columns[:-1]] + [f"{week['understood_pct']:.1f}%"]
+            print("| " + " | ".join(cells) + " |")
         return 0
     tw, lw = data["this_week"], data["last_week"]
     print(f"Grok-map progress · {root.name} · {me}")
@@ -1194,6 +1227,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="normal",
         help="hard: tougher questions (failure modes, concurrency, security) and stricter grading",
     )
+    s.add_argument("--stale-only", action="store_true", help="only quiz on lines where your understanding is fading")
     s.add_argument("--include-human", action="store_true", help="also quiz on human-written code")
     s.add_argument("--critical", action="store_true", help="only the critical paths from .grokmap.toml")
     s.add_argument("--who", help="person being quizzed (default: git user.email)")
@@ -1236,7 +1270,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("progress", help="understanding recorded per week, yours and the team's, and the understood %% over time")
     s.add_argument("--weeks", type=int, default=12)
     s.add_argument("--who", help="whose progress (default: your git email)")
-    s.add_argument("--json", action="store_true")
+    s.add_argument("--format", choices=("text", "md", "csv", "json"), help="output format (default: text)")
+    s.add_argument("--json", action="store_true", help="alias for --format json")
     s.add_argument("--no-cache", action="store_true")
     s.set_defaults(func=cmd_progress)
 

@@ -254,8 +254,19 @@ def _minified(rows: list[tuple[int, str, str]]) -> bool:
     return bool(rows) and sum(len(c) for _, _, c in rows) / len(rows) > 500
 
 
-def text_files_at_head(root: Path) -> set[str]:
-    out = gitutil.run_git(["grep", "--no-textconv", "-I", "-l", "-z", "-e", "", "HEAD", "--"], root, check=False)
+def text_files_at_head(root: Path, paths: set[str] | None = None) -> set[str]:
+    """Tracked text files at HEAD, or only the given ones (a partial scan of a few paths)."""
+    if paths is not None and not paths:
+        return set()
+    args = ["grep", "--no-textconv", "-I", "-l", "-z", "-e", "", "HEAD", "--"]
+    if paths is not None:
+        # `:(literal)` keeps a file name that looks like pathspec magic (":...") a plain path
+        specs = [f":(literal){p}" for p in sorted(paths)]
+        if sum(len(s) + 1 for s in specs) <= 16000:  # one command line on every supported OS
+            args += specs
+        # else: too many paths to spell out; grep everything and let scan_repo's `only` filter
+        # narrow it down, as before
+    out = gitutil.run_git(args, root, check=False)
     files = set()
     for item in out.split("\0"):
         if item.startswith("HEAD:"):
@@ -318,9 +329,13 @@ def scan_repo(root: Path, cfg: Config, use_cache: bool = True, progress=None, on
             known = gitutil.reachable(root, head)
         return all(ln[1] in known or ln[1] == BOUNDARY for ln in entry["lines"])
 
-    text_files = text_files_at_head(root)
+    tracked = gitutil.tracked_files(root)
+    # A partial scan (a pull request's changed files, or one folder) must not pay for grepping
+    # every blob in the repository just to tell text from binary.
+    wanted = None if only is None else {tf.path for tf in tracked if tf.path in only}
+    text_files = text_files_at_head(root, wanted)
     todo = []
-    for tf in gitutil.tracked_files(root):
+    for tf in tracked:
         if only is not None and tf.path not in only:
             continue
         if not cfg.is_included(tf.path):

@@ -10,6 +10,8 @@
 ### Added
 
 - `grokmap diff --max-new-debt PCT` exits 1 when the lines a branch adds carry more comprehension debt than that, without counting the debt already in the repository. `diff --json` has `debt_pct`, and with the flag `ok` and `limit`.
+- `grokmap quiz --stale-only` targets only lines where the selected person’s understanding is fading.
+- `grokmap progress --format {text,md,csv,json}` exports the weekly progress table as Markdown or CSV; the existing text and `--json` output are unchanged.
 - MCP: `grokmap_diff` compares a branch with a local base and optionally checks total and critical-path unverified AI line limits.
 - `grokmap status --critical-only` limits file lists and summary totals to the configured critical paths.
 - `grokmap trend --until YYYY-MM-DD` sets an inclusive UTC end date, optionally paired with `--since`.
