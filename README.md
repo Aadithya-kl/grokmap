@@ -91,7 +91,7 @@ agent  > Score 0.67. Recorded (grokmap mark … --score 0.67 --method quiz).
          Worth rereading the error handling in charge() — that's where the retry rules live.
 ```
 
-Understanding is tracked **per line**. If the agent later rewrites a line you were quizzed on, that line counts as new, not-yet-understood code again. Understanding older than 180 days shows as *fading*.
+Understanding is tracked **per line**. If the agent later rewrites a line you were quizzed on, that line counts as new, not-yet-understood code again. Understanding older than 180 days shows as *fading*. Run `grokmap quiz --stale-only` to refresh only your fading lines, skipping unread, skimmed and recently verified code. With `decay_days = 0`, nothing fades.
 
 ## Install
 
@@ -263,7 +263,7 @@ Commit `.grokmap/ledger.jsonl` so your whole team shares one map. It's one JSON 
 | `grokmap tour` | A first look at any repository in one command: how much AI wrote, how much anyone understands, where to start, and a quiz to try. Writes nothing. `--json` for scripts. |
 | `grokmap status [--critical-only] [--author NAME_OR_EMAIL]` | Debt, AI share, who understands what, riskiest files. `--critical-only` scopes the report to critical paths. `--author` filters the file list by who understands the code. `--json` and `--markdown` for scripts and PR comments. |
 | `grokmap report [-o file] [--open]` | Self-contained HTML heatmap: a zoomable treemap, hover details, filterable file table, light and dark themes. |
-| `grokmap quiz [paths] [--uncommitted \| --staged \| --diff main]` | A quiz brief for your agent: the exact lines you haven't shown you understand, plus grading rules. `--level hard` for tougher questions and stricter grading. |
+| `grokmap quiz [paths] [--stale-only] [--uncommitted \| --staged \| --diff main]` | A quiz brief for your agent: the exact lines you haven't shown you understand, plus grading rules. `--level hard` for tougher questions and stricter grading. |
 | `grokmap mark <files…> --score 0.8 [--method quiz\|explain\|review\|pair]` | Record understanding. `quiz` and `explain` are graded; `review` (they read it) always counts as skimmed; `pair` means you worked through the code together. `path:10-40` or `--lines` for line ranges, folders expand to their files. |
 | `grokmap diff [--base origin/main]` | The AI-written lines a branch adds and how many are understood. `--markdown` for a PR comment, `--max-unread N` (or `--max-unread-critical N`, for critical paths only) to gate merges. |
 | `grokmap trend [--since DATE] [--until DATE] [--by week\|month] [--commits [--first-parent]]` | How much of the code added over time was written by each agent; `--commits` counts commits instead of lines, `--first-parent` each merged change once. |

@@ -500,13 +500,20 @@ def cmd_quiz(args) -> int:
     except LookupError as exc:
         print(f"grokmap quiz: {exc}", file=sys.stderr)
         return 2
-    targets = build_targets(root, cfg, who, scan, paths, base, args.staged, diff_mode, include_human=args.include_human)
+    targets = build_targets(
+        root, cfg, who, scan, paths, base, args.staged, diff_mode, include_human=args.include_human, stale_only=args.stale_only
+    )
     targets, cut = truncate(targets, args.max_lines)
-    empty = None if targets else empty_reason(root, cfg, who, scan, paths, base, args.staged, diff_mode)
+    empty = None
+    if not targets:
+        if args.stale_only:
+            empty = f"No fading lines for {who} in scope."
+        else:
+            empty = empty_reason(root, cfg, who, scan, paths, base, args.staged, diff_mode)
     if args.format == "json":
         print(render_json(targets, who, cut, empty))
     else:
-        print(render_markdown(targets, who, cut, args.questions, empty, args.level))
+        print(render_markdown(targets, who, cut, args.questions, empty, args.level, stale_only=args.stale_only))
     return 0
 
 
@@ -1180,6 +1187,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="normal",
         help="hard: tougher questions (failure modes, concurrency, security) and stricter grading",
     )
+    s.add_argument("--stale-only", action="store_true", help="only quiz on lines where your understanding is fading")
     s.add_argument("--include-human", action="store_true", help="also quiz on human-written code")
     s.add_argument("--critical", action="store_true", help="only the critical paths from .grokmap.toml")
     s.add_argument("--who", help="person being quizzed (default: git user.email)")

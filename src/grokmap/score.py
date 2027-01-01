@@ -200,11 +200,12 @@ def _packages(files: dict[str, Stats], cfg: Config) -> list[Package]:
     return sorted(found.values(), key=lambda p: (p.path is None, -p.stats.debt, p.path))
 
 
-def ranges(numbers: list[int]) -> list[tuple[int, int]]:
-    """Collapse sorted line numbers into inclusive ranges, bridging gaps of up to 2 lines."""
+def ranges(numbers: list[int], *, bridge_gaps: bool = True) -> list[tuple[int, int]]:
+    """Collapse sorted line numbers into inclusive ranges, optionally bridging gaps of up to 2 lines."""
     out: list[tuple[int, int]] = []
+    max_step = 3 if bridge_gaps else 1
     for n in sorted(numbers):
-        if out and n - out[-1][1] <= 3:
+        if out and n - out[-1][1] <= max_step:
             out[-1] = (out[-1][0], n)
         else:
             out.append((n, n))
