@@ -414,6 +414,59 @@ def test_text_outputs(mixed_repo, capsys):
     assert code == 0 and "pass_score" in out and "decay_days" in out
 
 
+def test_progress_formats_match_weekly_data(mixed_repo, capsys):
+    args = ("-C", str(mixed_repo.root))
+    assert run(capsys, *args, "mark", "src/ai.py", "--score", "1", "--who", "dev@example.com")[0] == 0
+    assert run(capsys, *args, "mark", "src/bot.py", "--score", "0.5", "--method", "review", "--who", "pal@example.com")[0] == 0
+    args += ("progress", "--who", "dev@example.com", "--weeks", "3")
+    code, legacy, _ = run(capsys, *args, "--json")
+    assert code == 0
+    data = json.loads(legacy)
+    assert data["weeks"][-1]["checked"] > data["weeks"][-1]["me"] > 0
+    for flags in (("--format", "json"), ("--json", "--format", "json")):
+        code, out, err = run(capsys, *args, *flags)
+        assert code == 0 and not err and json.loads(out) == data
+
+    code, out, err = run(capsys, *args, "--format", "csv")
+    assert code == 0 and not err
+    assert len(out.splitlines()) == len(data["weeks"]) + 1 and "\r" not in out
+    rows = csv.DictReader(out.splitlines())
+    columns = ["start", "checked", "understood_lines", "me", "ai", "understood", "understood_pct"]
+    assert rows.fieldnames == columns
+    assert list(rows) == [{key: str(week[key]) for key in columns} for week in data["weeks"]]
+
+    code, out, err = run(capsys, *args, "--format", "md")
+    assert code == 0 and not err
+    lines = out.splitlines()
+    assert (
+        lines[0]
+        == "| Week starting | Team checked this week | Team understood this week | You checked this week | AI lines | Understood at week end | Understood % at week end |"
+    )
+    expected = [
+        "| " + " | ".join(str(week[key]) for key in columns[:-1]) + f" | {week['understood_pct']:.1f}% |"
+        for week in data["weeks"]
+    ]
+    assert lines[2:] == expected
+    assert run(capsys, *args) == run(capsys, *args, "--format", "text")
+
+
+def test_progress_formats_without_records(repo, capsys):
+    args = ("-C", str(repo.root), "progress", "--weeks", "2")
+    code, out, err = run(capsys, *args, "--format", "csv")
+    assert code == 0 and not err
+    rows = list(csv.DictReader(out.splitlines()))
+    assert len(rows) == 2
+    assert all(float(value) == 0 for row in rows for key, value in row.items() if key != "start")
+    code, out, err = run(capsys, *args, "--format", "md")
+    assert code == 0 and not err and len(out.splitlines()) == 4
+
+
+@pytest.mark.parametrize("fmt", ["text", "md", "csv"])
+def test_progress_conflicting_formats(mixed_repo, capsys, fmt):
+    code, out, err = run(capsys, "-C", str(mixed_repo.root), "progress", "--json", "--format", fmt)
+    assert code == 2 and not out and "--json" in err and "--format" in err
+
+
 def test_check_json(mixed_repo, capsys):
     root = str(mixed_repo.root)
     code, out, _ = run(capsys, "-C", root, "check", "--json")
