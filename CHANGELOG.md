@@ -9,6 +9,7 @@
 
 ### Added
 
+- `grokmap quiz --stale-only` targets only lines where the selected person’s understanding is fading.
 - `grokmap progress --format {text,md,csv,json}` exports the weekly progress table as Markdown or CSV; the existing text and `--json` output are unchanged.
 - MCP: `grokmap_diff` compares a branch with a local base and optionally checks total and critical-path unverified AI line limits.
 - `grokmap status --critical-only` limits file lists and summary totals to the configured critical paths.

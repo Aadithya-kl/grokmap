@@ -258,6 +258,60 @@ def test_quiz_then_mark_round_trip(mixed_repo, capsys):
     assert "dev@example.com: understands 7 of 12" in out
 
 
+def _record_fading_pass(root, spec):
+    from dataclasses import replace
+    from datetime import UTC, datetime, timedelta
+
+    from grokmap.config import Config
+    from grokmap.ledger import append_records
+    from grokmap.quiz import mark
+
+    cfg = Config()
+    # A teammate's current pass must not hide my fading lines.
+    rec = mark(root, cfg, [spec], 1, "quiz", "other@example.com", None)[0]
+    old = datetime.now(UTC) - timedelta(days=cfg.decay_days + 1)
+    append_records(root, [replace(rec, who="dev@example.com", at=old)])
+
+
+def test_quiz_stale_only_filters_before_truncation(mixed_repo, capsys):
+    root = mixed_repo.root
+    _record_fading_pass(root, "src/ai.py:4-6")
+    record = ("-C", str(root), "mark", "src/ai.py", "--score", "1")
+    # A fresh pass between two fading lines must not be bridged into the mark command.
+    assert run(capsys, *record, "--lines", "5")[0] == 0
+    assert run(capsys, *record, "--lines", "7", "--method", "review")[0] == 0
+
+    args = ("-C", str(root), "quiz")
+    code, out, _ = run(capsys, *args, "--stale-only", "--format", "json", "--max-lines", "2")
+    data = json.loads(out)
+    assert code == 0 and not data["truncated"]
+    assert [t["path"] for t in data["targets"]] == ["src/ai.py"]
+    assert data["targets"][0]["ranges"] == [[4, 4], [6, 6]]
+    assert set(data["targets"][0]["lines"]) == {"4", "6"}
+
+    _, brief, _ = run(capsys, *args, "--stale-only")
+    assert "grokmap mark src/ai.py --lines 4,6" in brief
+    assert "negative radius" in brief and "if r < 0" not in brief and "circumference" not in brief
+    _, normal, _ = run(capsys, *args)
+    assert "circumference" in normal and "negative radius" in normal
+
+    assert run(capsys, *record, "--lines", "4,6")[0] == 0
+    code, out, _ = run(capsys, *args, "--stale-only", "--format", "json")
+    data = json.loads(out)
+    assert code == 0 and data["targets"] == []
+    assert "fading" in data["nothing_reason"]
+
+
+def test_quiz_stale_only_scopes_diff_to_expired_passes(mixed_repo, capsys):
+    root = mixed_repo.root
+    _record_fading_pass(root, "src/bot.py:2")
+    args = ("-C", str(root), "quiz", "--diff", "HEAD~1", "--stale-only", "--format", "json")
+    code, out, _ = run(capsys, *args)
+    assert code == 0 and json.loads(out)["targets"][0]["ranges"] == [[2, 2]]
+    mixed_repo.write(".grokmap.toml", "[grokmap]\ndecay_days = 0\n")
+    assert json.loads(run(capsys, *args)[1])["targets"] == []
+
+
 def test_quiz_uncommitted_includes_new_files(mixed_repo, capsys):
     (mixed_repo.root / "src" / "new.py").write_text("def fresh():\n    return 42\n")
     code, out, _ = run(capsys, "-C", str(mixed_repo.root), "quiz", "--uncommitted")
