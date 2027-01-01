@@ -160,3 +160,17 @@ def test_authors_named_like_agents_are_people(name, email):
 )
 def test_agent_identities_and_new_signatures(message, name, email, tool):
     assert _tool(message, name, email) == tool
+
+
+def test_is_included_answers_follow_the_settings():
+    default = Config()
+    no_src = Config(exclude=["src/**"])
+    assert default.is_included("src/a.py") is True
+    assert no_src.is_included("src/a.py") is False
+    # asking again after the answer was cached: still per-settings
+    assert default.is_included("src/a.py") is True
+    assert no_src.is_included("src/a.py") is False
+    only_lib = Config(include=["lib/**"])
+    assert only_lib.is_included("src/a.py") is False
+    only_lib.include = ["src/**"]
+    assert only_lib.is_included("src/a.py") is True

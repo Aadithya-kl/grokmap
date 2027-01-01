@@ -105,9 +105,7 @@ class Config:
         return "person-" + hashlib.sha256(f"{self.people_salt}:{who.strip().lower()}".encode()).hexdigest()[:6]
 
     def is_included(self, path: str) -> bool:
-        if self.include and not any(match(path, g) for g in self.include):
-            return False
-        return not any(match(path, g) for g in DEFAULT_EXCLUDE + self.exclude)
+        return _included(path, tuple(self.include), tuple(self.exclude))
 
     def is_critical(self, path: str) -> bool:
         return any(match(path, g) for g in self.critical)
@@ -141,6 +139,22 @@ def match(path: str, pattern: str) -> bool:
     if "/" not in pattern:
         return _glob(pattern).fullmatch(path.rsplit("/", 1)[-1]) is not None
     return _glob(pattern).fullmatch(path) is not None
+
+
+_DEFAULT_EXCLUDES = tuple(DEFAULT_EXCLUDE)
+
+
+@functools.lru_cache(maxsize=8192)
+def _included(path: str, include: tuple[str, ...], exclude: tuple[str, ...]) -> bool:
+    """is_included, remembered by path and settings.
+
+    The same file is asked about once per commit that touched it (`grokmap trend`) and once per
+    scan, and every answer costs a few dozen glob matches. Since a repository has far fewer paths
+    than path-commit pairs, caching the answer turns that work into one lookup.
+    """
+    if include and not any(match(path, g) for g in include):
+        return False
+    return not any(match(path, g) for g in _DEFAULT_EXCLUDES + exclude)
 
 
 @functools.lru_cache(maxsize=512)
