@@ -4,8 +4,10 @@ import re
 import xml.etree.ElementTree as ET
 
 import pytest
+from conftest import CLAUDE_TRAILER
 
 from grokmap.cli import main
+from grokmap.prdiff import MARKER
 
 
 def run(capsys, *args):
@@ -434,6 +436,41 @@ def test_check_json(mixed_repo, capsys):
     assert code == 0
     data = json.loads(out)
     assert data["ok"] is True and data["scope"] == "critical paths" and data["skipped"] is True
+
+
+def test_diff_max_new_debt_gates_the_lines_a_branch_adds(mixed_repo, capsys):
+    mixed_repo.git("checkout", "-q", "-b", "feature")
+    mixed_repo.write("src/new.py", "def f():\n    return 1\n")
+    mixed_repo.commit("ai" + CLAUDE_TRAILER)
+    mixed_repo.write("src/more.py", "def g():\n    return 2\n")
+    mixed_repo.commit("human")
+    diff = ("-C", str(mixed_repo.root), "diff", "--base", "main")
+
+    code, out, _ = run(capsys, *diff, "--max-new-debt", "50")
+    assert code == 0 and "PASS" in out and "50.0%" in out
+    code, out, _ = run(capsys, *diff, "--max-new-debt", "49.5")
+    assert code == 1 and "FAIL" in out and "(limit 49.5%)" in out
+    code, out, _ = run(capsys, *diff, "--max-new-debt", "49.5", "--markdown")
+    assert code == 1 and out.startswith(MARKER) and "FAIL" not in out
+
+    code, out, _ = run(capsys, *diff, "--max-new-debt", "49.5", "--json")
+    data = json.loads(out)
+    assert code == 1 and data["ok"] is False and data["limit"] == 49.5 and data["debt_pct"] == 50.0
+    code, out, _ = run(capsys, *diff, "--max-new-debt", "50", "--json")
+    assert code == 0 and json.loads(out)["ok"] is True
+    # ok always agrees with the exit code, also when another limit is the one that fails
+    code, out, _ = run(capsys, *diff, "--max-new-debt", "50", "--max-unread", "0", "--json")
+    assert code == 1 and json.loads(out)["ok"] is False
+
+    code, out, _ = run(capsys, *diff, "--json")
+    data = json.loads(out)
+    assert code == 0 and data["debt_pct"] == 50.0 and "ok" not in data and "limit" not in data
+
+
+def test_diff_max_new_debt_passes_when_the_branch_adds_nothing(mixed_repo, capsys):
+    code, out, _ = run(capsys, "-C", str(mixed_repo.root), "diff", "--base", "HEAD", "--max-new-debt", "0", "--json")
+    data = json.loads(out)
+    assert code == 0 and data["ok"] is True and data["limit"] == 0 and data["debt_pct"] == 0
 
 
 def test_who_json(mixed_repo, capsys):
