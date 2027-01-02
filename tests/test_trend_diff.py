@@ -99,6 +99,21 @@ def test_pr_diff_only_counts_branch_lines(mixed_repo):
     assert md.startswith(MARKER) and "**4 AI-written lines**" in md and "grokmap quiz --diff main" in md
 
 
+def test_pr_diff_debt_weighs_lines_like_the_repository_debt(mixed_repo):
+    repo = mixed_repo
+    repo.git("checkout", "-q", "-b", "feature")
+    repo.write("src/new.py", "def f():\n    return 1\n")
+    repo.commit("ai" + CLAUDE_TRAILER)
+    repo.write("src/more.py", "def g():\n    return 2\n")
+    repo.commit("human")
+    assert compute(repo.root, Config(), "main").debt_pct == 50.0
+
+    mark(repo.root, Config(), ["src/new.py"], 1.0, "review", "dev@example.com", None)
+    assert compute(repo.root, Config(), "main").debt_pct == 25.0  # skimmed lines count half
+    mark(repo.root, Config(), ["src/new.py"], 1.0, "quiz", "dev@example.com", None)
+    assert compute(repo.root, Config(), "main").debt_pct == 0.0
+
+
 def test_pr_diff_cli(mixed_repo, capsys):
     repo = mixed_repo
     repo.git("checkout", "-q", "-b", "feature")

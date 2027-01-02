@@ -11,7 +11,7 @@ from grokmap import gitutil, owners
 from grokmap.config import Config
 from grokmap.ledger import load_ledger
 from grokmap.scan import scan_repo
-from grokmap.score import HUMAN, UNDERSTOOD, UNREAD, evaluate
+from grokmap.score import DEBT_WEIGHT, HUMAN, UNDERSTOOD, UNREAD, evaluate
 
 MARKER = "<!-- grokmap:pr-summary -->"
 
@@ -24,6 +24,7 @@ class FileDelta:
     understood: int = 0
     unread: int = 0
     partial: int = 0  # skimmed or fading
+    debt: float = 0.0
     critical: bool = False  # on a critical path from .grokmap.toml
     owners: list[str] = field(default_factory=list)
     tools: Counter = field(default_factory=Counter)
@@ -58,6 +59,12 @@ class PrDelta:
         return sum(f.unread for f in self.files if f.critical)
 
     @property
+    def debt_pct(self) -> float:
+        """Comprehension debt of the added lines, weighted like the repository's (Stats.debt_pct)."""
+        lines = self.ai + self.human
+        return 100.0 * sum(f.debt for f in self.files) / lines if lines else 0.0
+
+    @property
     def tools(self) -> Counter:
         c: Counter = Counter()
         for f in self.files:
@@ -87,6 +94,7 @@ def compute(root: Path, cfg: Config, base: str) -> PrDelta:
                 fd.human += 1
                 continue
             fd.ai += 1
+            fd.debt += DEBT_WEIGHT[ls.state]
             fd.tools[ls.tool] += 1
             if ls.state == UNDERSTOOD:
                 fd.understood += 1
@@ -219,6 +227,7 @@ def to_json(d: PrDelta) -> dict:
         "understood": d.understood,
         "unread": d.unread,
         "critical_unread": d.critical_unread,
+        "debt_pct": round(d.debt_pct, 1),
         "tools": dict(d.tools.most_common()),
         "files": [
             {

@@ -197,7 +197,8 @@ def test_shallow_clones_warn_and_gates_refuse(mixed_repo, tmp_path, capsys):
     assert main(["-C", str(clone), "status", "--json"]) == 0
     captured = capsys.readouterr()
     assert json.loads(captured.out)["shallow"] is True and "shallow clone" in captured.err
-    for cmd in (["check"], ["badge"], ["diff", "--base", "HEAD", "--max-unread", "0"]):
+    diff = ["diff", "--base", "HEAD"]
+    for cmd in (["check"], ["badge"], [*diff, "--max-unread", "0"], [*diff, "--max-new-debt", "0"]):
         assert main(["-C", str(clone), *cmd]) == 2
         assert "--allow-shallow" in capsys.readouterr().err
     assert main(["-C", str(clone), "check", "--allow-shallow", "--max-debt", "100"]) == 0

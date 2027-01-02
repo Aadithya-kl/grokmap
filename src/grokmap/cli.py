@@ -98,7 +98,7 @@ def _warn_shallow(shallow: bool) -> None:
 
 
 def _refuse_shallow(args, root, what: str) -> bool:
-    """Gates (check, badge, diff --max-unread) don't decide on a shallow clone unless told to."""
+    """Gates (check, badge, diff --max-unread / --max-new-debt) don't decide on a shallow clone unless told to."""
     if gitutil.is_shallow(root) and not getattr(args, "allow_shallow", False):
         print(f"grokmap {what}: {SHALLOW_WARNING} Pass --allow-shallow to {what} anyway.", file=sys.stderr)
         return True
@@ -324,7 +324,7 @@ def cmd_trend(args) -> int:
 
 def cmd_diff(args) -> int:
     root, cfg = _context(args)
-    if args.max_unread is not None and _refuse_shallow(args, root, "diff"):
+    if (args.max_unread is not None or args.max_new_debt is not None) and _refuse_shallow(args, root, "diff"):
         return 2
     _warn_shallow(gitutil.is_shallow(root))
     try:
@@ -333,10 +333,19 @@ def cmd_diff(args) -> int:
         print(f"grokmap diff: can't compare with '{args.base}'. Fetch it first (e.g. git fetch origin main).", file=sys.stderr)
         return 2
     claimed = prdiff.self_reported(root, args.base, cfg)
+    over_unread = args.max_unread is not None and delta.unread > args.max_unread
+    over_critical = args.max_unread_critical is not None and delta.critical_unread > args.max_unread_critical
+    over_debt = args.max_new_debt is not None and not delta.debt_pct <= args.max_new_debt
+    ok = not (over_unread or over_critical or over_debt)
     if args.json:
         print(
             json.dumps(
-                {"schema_version": SCHEMA_VERSION, **prdiff.to_json(delta), **({"self_reported": claimed} if claimed else {})},
+                {
+                    "schema_version": SCHEMA_VERSION,
+                    **({"ok": ok, "limit": args.max_new_debt} if args.max_new_debt is not None else {}),
+                    **prdiff.to_json(delta),
+                    **({"self_reported": claimed} if claimed else {}),
+                },
                 indent=2,
             )
         )
@@ -361,16 +370,15 @@ def cmd_diff(args) -> int:
                     print(f"  {f.path}: {f.ai} AI lines, {f.unread} unverified")
             if delta.unread:
                 print(f"Quiz yourself: grokmap quiz --diff {args.base}")
-    if args.max_unread is not None and delta.unread > args.max_unread:
-        return 1
-    if args.max_unread_critical is not None and delta.critical_unread > args.max_unread_critical:
-        if not (args.json or args.markdown):
+        if over_critical:
             print(
                 f"grokmap diff: {delta.critical_unread:,} unverified AI-written line{prdiff._s(delta.critical_unread)} on critical paths "
                 f"(limit {args.max_unread_critical})."
             )
-        return 1
-    return 0
+        if args.max_new_debt is not None:
+            verdict = _c("FAIL", "31") if over_debt else _c("PASS", "32")
+            print(f"grokmap diff {verdict}: new code comprehension debt {delta.debt_pct:.1f}% (limit {args.max_new_debt:g}%)")
+    return 0 if ok else 1
 
 
 def cmd_badge(args) -> int:
@@ -1163,6 +1171,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--max-unread", type=int, help="exit 1 when more AI lines than this are unverified")
     s.add_argument("--allow-shallow", action="store_true", help="decide even on a shallow clone (numbers will be incomplete)")
     s.add_argument("--max-unread-critical", type=int, help="exit 1 when more AI lines than this are unverified on critical paths")
+    s.add_argument(
+        "--max-new-debt",
+        type=float,
+        metavar="PCT",
+        help="exit 1 when the added lines carry more comprehension debt than this percent",
+    )
     s.set_defaults(func=cmd_diff)
 
     s = sub.add_parser("badge", help="write an SVG README badge")
